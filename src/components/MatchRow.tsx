@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
 import type { CMatch } from '../engine/compute';
 import type { MatchResult } from '../engine/types';
 import { Badge, TeamName } from './Badge';
@@ -17,8 +17,15 @@ export function MatchRow({ match, onChange, tag }: Props) {
   const [h, setH] = useState(r ? String(r.h) : '');
   const [a, setA] = useState(r ? String(r.a) : '');
 
+  // true quando o próprio usuário apagou um dos lados (o placar some, mas o outro lado digitado fica)
+  const clearedHere = useRef(false);
+
   // sincroniza quando o placar muda por fora (simulação, limpeza...)
   useEffect(() => {
+    if (!r && clearedHere.current) {
+      clearedHere.current = false;
+      return;
+    }
     setH(r ? String(r.h) : '');
     setA(r ? String(r.a) : '');
   }, [r?.h, r?.a, r?.hid, r?.aid]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -29,7 +36,10 @@ export function MatchRow({ match, onChange, tag }: Props) {
     const hv = parse(hs);
     const av = parse(as);
     if (hv === undefined || av === undefined) {
-      if (r) onChange(match.id, undefined);
+      if (r) {
+        clearedHere.current = true;
+        onChange(match.id, undefined);
+      }
       return;
     }
     if (r && r.h === hv && r.a === av && !r.sim) return;
@@ -55,30 +65,24 @@ export function MatchRow({ match, onChange, tag }: Props) {
         <Badge id={match.homeId} />
       </div>
       <div className="score">
-        <input
-          aria-label={`Gols de ${match.homeLabel}`}
-          inputMode="numeric"
+        <ScoreInput
+          label={`Gols de ${match.homeLabel}`}
           disabled={!ready}
           value={h}
-          onChange={(e) => {
-            const v = e.target.value.replace(/\D/g, '').slice(0, 2);
+          onValue={(v) => {
             setH(v);
             commit(v, a);
           }}
-          onFocus={(e) => e.target.select()}
         />
         <span className="x">×</span>
-        <input
-          aria-label={`Gols de ${match.awayLabel}`}
-          inputMode="numeric"
+        <ScoreInput
+          label={`Gols de ${match.awayLabel}`}
           disabled={!ready}
           value={a}
-          onChange={(e) => {
-            const v = e.target.value.replace(/\D/g, '').slice(0, 2);
+          onValue={(v) => {
             setA(v);
             commit(h, v);
           }}
-          onFocus={(e) => e.target.select()}
         />
       </div>
       <div className={`side away ${outcome('a')}`}>
@@ -97,5 +101,83 @@ export function MatchRow({ match, onChange, tag }: Props) {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Move o foco para o campo de placar seguinte (dir = 1) ou anterior (dir = -1) na página,
+ * pulando os desabilitados. Roda no próximo ciclo para pegar campos recém-habilitados
+ * (ex.: a fase seguinte do mata-mata que acabou de ser definida).
+ */
+function moveFocus(from: HTMLInputElement, dir: 1 | -1) {
+  setTimeout(() => {
+    const all = Array.from(document.querySelectorAll<HTMLInputElement>('.score input')).filter((i) => !i.disabled);
+    const target = all[all.indexOf(from) + dir];
+    if (target) {
+      target.focus();
+      target.select();
+    }
+  }, 0);
+}
+
+interface ScoreInputProps {
+  label: string;
+  value: string;
+  disabled: boolean;
+  onValue: (v: string) => void;
+}
+
+/**
+ * Campo de gols. Digitar um número substitui o valor e já leva ao próximo campo
+ * (mandante → visitante → mandante do próximo jogo). Backspace no campo vazio volta,
+ * Enter avança e as setas ↑/↓ somam/subtraem um gol (útil para placares com 2 dígitos).
+ */
+function ScoreInput({ label, value, disabled, onValue }: ScoreInputProps) {
+  const onBeforeInput = (e: SyntheticEvent<HTMLInputElement>) => {
+    const data = (e as unknown as { data?: string | null }).data;
+    if (!data) return; // exclusões e afins seguem para o onChange
+    e.preventDefault();
+    const digits = data.replace(/\D/g, '');
+    if (!digits) return;
+    const el = e.currentTarget;
+    const replacing = el.selectionStart === 0 && el.selectionEnd === el.value.length;
+    const next = (replacing ? digits : el.value + digits).slice(-2).replace(/^0(\d)/, '$1');
+    onValue(next);
+    moveFocus(el, 1);
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    const el = e.currentTarget;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const cur = value === '' ? (e.key === 'ArrowUp' ? -1 : 1) : Number(value);
+      onValue(String(Math.max(0, Math.min(99, cur + (e.key === 'ArrowUp' ? 1 : -1)))));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      moveFocus(el, 1);
+    } else if (e.key === 'Backspace' && el.value === '') {
+      e.preventDefault();
+      moveFocus(el, -1);
+    }
+  };
+
+  return (
+    <input
+      aria-label={label}
+      inputMode="numeric"
+      pattern="[0-9]*"
+      autoComplete="off"
+      disabled={disabled}
+      value={value}
+      onBeforeInput={onBeforeInput}
+      onKeyDown={onKeyDown}
+      onChange={(e) => onValue(e.target.value.replace(/\D/g, '').slice(0, 2))}
+      // seleciona tudo ao entrar no campo: o próximo número digitado substitui o atual
+      onFocus={(e) => {
+        const el = e.target;
+        el.select();
+        requestAnimationFrame(() => document.activeElement === el && el.select());
+      }}
+    />
   );
 }
