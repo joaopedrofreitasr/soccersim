@@ -1,0 +1,167 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Badge } from '../components/Badge';
+import { ChancesView } from '../components/ChancesView';
+import { KnockoutView } from '../components/KnockoutView';
+import { LeagueView } from '../components/LeagueView';
+import { COMPETITION_BY_ID } from '../data/competitions';
+import { TEAMS } from '../data/teams';
+import { createRng } from '../engine/random';
+import type { MatchResult, ResultsMap } from '../engine/types';
+import { computeById, decodeResults, encodeResults, useResults } from '../lib/store';
+
+export function CompetitionPage() {
+  const { id = '' } = useParams();
+  const def = COMPETITION_BY_ID[id];
+  if (!def) {
+    return (
+      <div className="card">
+        Campeonato não encontrado. <Link to="/">Voltar</Link>
+      </div>
+    );
+  }
+  return <Competition key={id} id={id} />;
+}
+
+function Competition({ id }: { id: string }) {
+  const def = COMPETITION_BY_ID[id];
+  const { results, setResults, setResult } = useResults(id);
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const [toast, setToast] = useState<string | null>(null);
+
+  // importa placares de um link compartilhado
+  useEffect(() => {
+    const r = params.get('r');
+    if (!r) return;
+    const decoded = decodeResults(r);
+    if (decoded) {
+      setResults(() => decoded);
+      flash('Placares do link compartilhado carregados.');
+    }
+    navigate(`/c/${id}`, { replace: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const comp = useMemo(() => computeById(id, results), [id, results]);
+
+  // aba inicial: primeira fase ainda não concluída
+  const firstOpen = Math.max(0, comp.phases.findIndex((p) => !p.complete));
+  const [tab, setTab] = useState<number | 'chances'>(firstOpen === -1 ? comp.phases.length - 1 : firstOpen);
+
+  function flash(msg: string) {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2500);
+  }
+
+  /** Simula partidas em aberto (todas ou só as indicadas) e grava os placares gerados. */
+  const simulate = (only?: string[]) => {
+    const set = only ? new Set(only) : undefined;
+    // simula repetidamente: placares de uma fase liberam a fase seguinte
+    let current: ResultsMap = results;
+    for (let i = 0; i < 10; i++) {
+      const c = computeByIdWith(id, current, set);
+      const n = Object.keys(c).length;
+      if (!n) break;
+      current = { ...current, ...c };
+      if (set) break;
+    }
+    setResults(() => current);
+  };
+
+  const clearSimulated = () =>
+    setResults((prev) => Object.fromEntries(Object.entries(prev).filter(([, r]) => !r.sim)));
+
+  const clearAll = () => {
+    if (confirm('Apagar todos os placares deste campeonato?')) setResults(() => ({}));
+  };
+
+  const share = async () => {
+    const url = `${location.origin}${location.pathname}#/c/${id}?r=${encodeResults(results)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      flash('Link copiado! Quem abrir verá os seus placares.');
+    } catch {
+      prompt('Copie o link:', url);
+    }
+  };
+
+  const onResult = (mid: string, r: MatchResult | undefined) => setResult(mid, r);
+  const hasSim = Object.values(results).some((r) => r.sim);
+  const champion = comp.championId ? TEAMS[comp.championId] : undefined;
+
+  return (
+    <div className="competition">
+      <div className="comp-header">
+        <div>
+          <Link to="/" className="back">← Campeonatos</Link>
+          <h1>
+            {def.name} <span className="season">{def.season}</span>
+          </h1>
+          <p className="muted">{def.description}</p>
+        </div>
+        <div className="toolbar">
+          <button className="btn primary" onClick={() => simulate()}>🎲 Simular restante</button>
+          <button className="btn" onClick={clearSimulated} disabled={!hasSim}>Limpar simulados</button>
+          <button className="btn" onClick={clearAll} disabled={!Object.keys(results).length}>Limpar tudo</button>
+          <button className="btn" onClick={share} disabled={!Object.keys(results).length}>🔗 Compartilhar</button>
+        </div>
+      </div>
+
+      {champion && (
+        <div className="champion">
+          <Badge id={champion.id} size={44} />
+          <div>
+            <small>Campeão {def.shortName} {def.season}</small>
+            <strong>{champion.name}</strong>
+          </div>
+          <span className="trophy">🏆</span>
+        </div>
+      )}
+
+      <div className="tabs">
+        {comp.phases.map((p, i) => (
+          <button key={p.def.id} className={tab === i ? 'on' : ''} onClick={() => setTab(i)}>
+            {p.def.name}
+            {p.complete && <span className="tick">✓</span>}
+          </button>
+        ))}
+        <button className={tab === 'chances' ? 'on' : ''} onClick={() => setTab('chances')}>📊 Chances</button>
+      </div>
+
+      {tab === 'chances' ? (
+        <ChancesView compId={id} results={results} />
+      ) : (
+        (() => {
+          const p = comp.phases[tab];
+          if (!p) return null;
+          return p.kind === 'league' ? (
+            <LeagueView key={p.def.id} phase={p} onResult={onResult} onSimulate={(ids) => simulate(ids)} />
+          ) : (
+            <KnockoutView key={p.def.id} phase={p} onResult={onResult} onSimulate={(ids) => simulate(ids)} />
+          );
+        })()
+      )}
+
+      {(
+        <div className="notes">
+          {(def.notes ?? []).map((n) => (
+            <p key={n}>ℹ️ {n}</p>
+          ))}
+          <p>
+            ℹ️ A tabela de jogos é gerada automaticamente (não segue a ordem oficial de rodadas). Critérios de desempate:
+            pontos, vitórias, saldo de gols e gols pró.
+          </p>
+        </div>
+      )}
+
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}
+
+function computeByIdWith(id: string, results: ResultsMap, only?: Set<string>): ResultsMap {
+  const rng = createRng((Math.random() * 2 ** 32) >>> 0);
+  const c = computeById(id, results, rng);
+  if (!only) return c.generated;
+  return Object.fromEntries(Object.entries(c.generated).filter(([mid]) => only.has(mid)));
+}

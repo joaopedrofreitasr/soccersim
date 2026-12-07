@@ -1,0 +1,74 @@
+# ⚽ SoccerSim — simulador de campeonatos de futebol
+
+Site para simular campeonatos brasileiros e sul-americanos, inspirado nos simuladores do ge e
+plataformas similares: você preenche os placares que quiser, o simulador sorteia o resto e mostra
+a classificação, o mata-mata, o campeão e as **chances** (Monte Carlo) de título, classificação,
+acesso e rebaixamento de cada time.
+
+## Campeonatos (36)
+
+| Grupo | Campeonatos |
+|---|---|
+| Brasileirão | Série A, B, C e D |
+| Copa nacional | Copa do Brasil |
+| Continentais | Libertadores e Sul-Americana (os 3ºs da Libertadores vão aos playoffs da Sul-Americana) |
+| Regionais | Copa do Nordeste e Copa Verde |
+| Estaduais | Os 27 estaduais (AC, AL, AP, AM, BA, CE, DF, ES, GO, MA, MT, MS, MG, PA, PB, PR, PE, PI, RJ, RN, RS, RO, RR, SC, SP, SE, TO) |
+
+## Funcionalidades
+
+- Tabela de classificação ao vivo com zonas (Libertadores, Sul-Americana, acesso, rebaixamento…).
+- Pontos corridos, grupos, grupos "cruzados" (Paulistão, Nordestão), mata-mata em jogo único ou ida e volta,
+  vantagem do empate e pênaltis.
+- Fases seguintes preenchidas automaticamente conforme os resultados (ex.: "1º do Grupo A", "Venc. Quartas 2").
+- **Simular rodada / fase / restante**: placares sorteados por um modelo de Poisson baseado na força de cada time
+  (exibidos em itálico para diferenciar dos digitados).
+- **Chances**: 4.000 simulações do restante do campeonato a partir dos placares digitados.
+- Placares salvos no navegador (localStorage) e **link de compartilhamento** com os seus resultados.
+- Layout responsivo e tema escuro automático.
+
+## Rodando
+
+```bash
+npm install
+npm run dev        # servidor de desenvolvimento
+npm test           # testes do motor de simulação
+npm run build      # build estático em dist/ (pode ser publicado no GitHub Pages, Netlify, Vercel…)
+npm run build:single  # gera um único dist/index.html autocontido
+```
+
+## Estrutura
+
+```
+src/
+  engine/            motor genérico (independente de React)
+    types.ts         tipos: campeonato, fases, referências de times, resultados
+    fixtures.ts      geração de tabela (método do círculo, grupos cruzados)
+    compute.ts       calcula classificação, mata-mata e campeão a partir dos placares
+    formats.ts       construtores de formatos (pontos corridos, grupos + mata-mata, chaveamento)
+    random.ts        RNG com semente e modelo de placar (Poisson)
+    montecarlo.ts    simulações em massa para as probabilidades
+  data/
+    teams.ts         cadastro de clubes (nome, sigla, UF/país, força, cores)
+    competitions/    definição de cada campeonato
+  components/, pages/  interface (React)
+  lib/store.ts       persistência e link de compartilhamento
+```
+
+## Atualizando os dados
+
+Os participantes, regulamentos e forças dos times são **estimativas** baseadas na temporada 2026 e alguns
+formatos foram simplificados (ex.: fases preliminares da Libertadores/Sul-Americana não são simuladas,
+grupos são montados por força em vez de sorteio e a ordem das rodadas é gerada automaticamente).
+Para atualizar:
+
+- **Clubes**: edite `src/data/teams.ts` (uma linha por clube: id, nome, sigla, UF, força 30–95, cores).
+- **Séries A/B/C**: listas `SERIE_A`, `SERIE_B`, `SERIE_C` em `src/data/competitions/brasileirao.ts`.
+  A Série D é derivada dos estaduais com uma cota por estado (`REGION_ORDER`).
+- **Copas**: `src/data/competitions/copas.ts` e `conmebol.ts`.
+- **Estaduais**: `src/data/competitions/estaduais.ts`. Por padrão cada estadual usa todos os clubes da UF em
+  `teams.ts`; formatos prontos: `top4` (turno único + semi e final), `top8` (+ quartas) e grupos cruzados
+  (Paulista, Mineiro).
+
+Um formato novo é uma lista de fases (`league` ou `knockout`) cujos participantes podem ser times fixos ou
+referências a resultados anteriores — veja `src/engine/types.ts`.
