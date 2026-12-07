@@ -17,8 +17,12 @@ export function loadResults(compId: string): ResultsMap {
 }
 
 export function saveResults(compId: string, results: ResultsMap) {
-  if (Object.keys(results).length === 0) localStorage.removeItem(KEY(compId));
-  else localStorage.setItem(KEY(compId), JSON.stringify(results));
+  try {
+    if (Object.keys(results).length === 0) localStorage.removeItem(KEY(compId));
+    else localStorage.setItem(KEY(compId), JSON.stringify(results));
+  } catch {
+    // armazenamento indisponível (modo privado, cota...): segue só em memória
+  }
   window.dispatchEvent(new CustomEvent(EVENT, { detail: compId }));
 }
 

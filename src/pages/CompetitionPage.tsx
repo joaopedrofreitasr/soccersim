@@ -71,17 +71,28 @@ function Competition({ id }: { id: string }) {
   const clearSimulated = () =>
     setResults((prev) => Object.fromEntries(Object.entries(prev).filter(([, r]) => !r.sim)));
 
+  // "Limpar tudo" pede um segundo clique para confirmar
+  const [confirmClear, setConfirmClear] = useState(false);
+  useEffect(() => {
+    if (!confirmClear) return;
+    const t = setTimeout(() => setConfirmClear(false), 3000);
+    return () => clearTimeout(t);
+  }, [confirmClear]);
   const clearAll = () => {
-    if (confirm('Apagar todos os placares deste campeonato?')) setResults(() => ({}));
+    if (!confirmClear) return setConfirmClear(true);
+    setConfirmClear(false);
+    setResults(() => ({}));
+    flash('Placares apagados.');
   };
 
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
   const share = async () => {
     const url = `${location.origin}${location.pathname}#/c/${id}?r=${encodeResults(results)}`;
     try {
       await navigator.clipboard.writeText(url);
       flash('Link copiado! Quem abrir verá os seus placares.');
     } catch {
-      prompt('Copie o link:', url);
+      setShareUrl(url);
     }
   };
 
@@ -102,10 +113,20 @@ function Competition({ id }: { id: string }) {
         <div className="toolbar">
           <button className="btn primary" onClick={() => simulate()}>🎲 Simular restante</button>
           <button className="btn" onClick={clearSimulated} disabled={!hasSim}>Limpar simulados</button>
-          <button className="btn" onClick={clearAll} disabled={!Object.keys(results).length}>Limpar tudo</button>
+          <button className={`btn${confirmClear ? ' danger' : ''}`} onClick={clearAll} disabled={!Object.keys(results).length}>
+            {confirmClear ? 'Confirmar limpeza?' : 'Limpar tudo'}
+          </button>
           <button className="btn" onClick={share} disabled={!Object.keys(results).length}>🔗 Compartilhar</button>
         </div>
       </div>
+
+      {shareUrl && (
+        <div className="share-box">
+          <span>Copie o link para compartilhar seus placares:</span>
+          <input readOnly value={shareUrl} onFocus={(e) => e.target.select()} autoFocus />
+          <button className="btn small" onClick={() => setShareUrl(null)}>Fechar</button>
+        </div>
+      )}
 
       {champion && (
         <div className="champion">

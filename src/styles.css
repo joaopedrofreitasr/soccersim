@@ -82,6 +82,20 @@ h1, h2, h3 { margin: 0; }
 .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
 .btn.primary:hover { background: var(--brand-dark); color: #fff; }
 .btn.small { padding: 6px 12px; font-size: 13px; }
+.btn.danger, .btn.danger:hover:not(:disabled) { background: var(--z-red); border-color: var(--z-red); color: #fff; }
+.share-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--brand);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+.share-box input { flex: 1 1 260px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 13px; }
 
 /* ---------------- Home ---------------- */
 .hero { text-align: center; padding: 24px 0 8px; }
