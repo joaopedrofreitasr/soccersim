@@ -32,6 +32,7 @@ const ROWS: Row[] = [
   ['agua-santa', 'Água Santa', 'AGS', 'SP', 54, '#1a4fb4', '#d50000'],
   ['xv-piracicaba', 'XV de Piracicaba', 'XVP', 'SP', 52, '#111111', '#ffffff'],
   ['oeste', 'Oeste', 'OES', 'SP', 50, '#d50000', '#ffffff'],
+  ['sao-jose-sp', 'São José-SP', 'SJO', 'SP', 51, '#1a4fb4', '#ffffff'],
 
   // ---------------- Rio de Janeiro ----------------
   ['flamengo', 'Flamengo', 'FLA', 'RJ', 90, '#c8102e', '#111111'],
@@ -87,6 +88,7 @@ const ROWS: Row[] = [
   ['guarany-bage', 'Guarany de Bagé', 'GBA', 'RS', 48, '#d50000', '#ffffff'],
   ['monsoon', 'Monsoon', 'MON', 'RS', 48, '#111111', '#f6d000'],
   ['sao-luiz', 'São Luiz', 'SLU', 'RS', 48, '#d50000', '#ffffff'],
+  ['gramadense', 'Gramadense', 'GRA', 'RS', 45, '#0b7a3b', '#ffffff'],
 
   // ---------------- Paraná ----------------
   ['athletico-pr', 'Athletico-PR', 'CAP', 'PR', 75, '#c8102e', '#111111'],
@@ -115,6 +117,7 @@ const ROWS: Row[] = [
   ['hercilio-luz', 'Hercílio Luz', 'HLU', 'SC', 49, '#d50000', '#ffffff'],
   ['inter-lages', 'Inter de Lages', 'INL', 'SC', 47, '#d50000', '#ffffff'],
   ['santa-catarina', 'Santa Catarina', 'STC', 'SC', 47, '#1a4fb4', '#ffffff'],
+  ['camboriu', 'Camboriú', 'CAM', 'SC', 46, '#d50000', '#ffffff'],
 
   // ---------------- Bahia ----------------
   ['bahia', 'Bahia', 'BAH', 'BA', 82, '#0057b8', '#d50000'],
@@ -165,6 +168,8 @@ const ROWS: Row[] = [
   ['jataiense', 'Jataiense', 'JAT', 'GO', 47, '#0b7a3b', '#ffffff'],
   ['ipora', 'Iporá', 'IPO', 'GO', 47, '#1a4fb4', '#ffffff'],
   ['abecat', 'ABECAT', 'ABE', 'GO', 46, '#f6d000', '#0b7a3b'],
+  ['agro', 'Agro Goiás', 'AGR', 'GO', 46, '#0b7a3b', '#f6d000'],
+  ['anapolina', 'Anapolina', 'ANA', 'GO', 47, '#d50000', '#ffffff'],
 
   // ---------------- Distrito Federal ----------------
   ['gama', 'Gama', 'GAM', 'DF', 52, '#0b7a3b', '#ffffff'],
@@ -355,6 +360,7 @@ const ROWS: Row[] = [
   ['talleres', 'Talleres', 'TAL', 'ARG', 74, '#00205b', '#ffffff'],
   ['huracan', 'Huracán', 'HUR', 'ARG', 72, '#ffffff', '#d50000'],
   ['independiente-rivadavia', 'Independiente Rivadavia', 'IRV', 'ARG', 70, '#1a4fb4', '#ffffff'],
+  ['belgrano', 'Belgrano', 'BEL', 'ARG', 71, '#5ab4e5', '#ffffff'],
   ['nacional-uru', 'Nacional', 'NAC', 'URU', 74, '#ffffff', '#1a4fb4'],
   ['penarol', 'Peñarol', 'PEÑ', 'URU', 74, '#f6d000', '#111111'],
   ['defensor', 'Defensor Sporting', 'DEF', 'URU', 66, '#5b2c83', '#ffffff'],
@@ -381,6 +387,7 @@ const ROWS: Row[] = [
   ['sporting-cristal', 'Sporting Cristal', 'SCR', 'PER', 68, '#4aa3df', '#ffffff'],
   ['alianza-lima', 'Alianza Lima', 'ALI', 'PER', 68, '#00205b', '#ffffff'],
   ['cusco', 'Cusco FC', 'CUS', 'PER', 62, '#f6d000', '#111111'],
+  ['melgar', 'Melgar', 'MEL', 'PER', 63, '#d50000', '#111111'],
   ['bolivar', 'Bolívar', 'BOL', 'BOL', 68, '#4aa3df', '#ffffff'],
   ['always-ready', 'Always Ready', 'ARE', 'BOL', 64, '#d50000', '#ffffff'],
   ['the-strongest', 'The Strongest', 'TST', 'BOL', 64, '#f6d000', '#111111'],

@@ -77,6 +77,18 @@ describe('campeonatos', () => {
   });
 });
 
+describe('formatos 2027', () => {
+  it('Copa do Brasil com 128 clubes diferentes', () => {
+    const def = COMPETITION_BY_ID['copa-do-brasil'];
+    const ids = new Set<string>();
+    for (const p of def.phases) {
+      if (p.kind !== 'knockout') continue;
+      for (const r of p.rounds) for (const t of r.ties) for (const ref of [t.home, t.away]) if ('team' in ref) ids.add(ref.team);
+    }
+    expect(ids.size).toBe(128);
+  });
+});
+
 describe('mata-mata', () => {
   const def: CompetitionDef = {
     id: 'x', name: 'X', shortName: 'X', category: 'copa', season: 2026, description: '',

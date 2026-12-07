@@ -5,19 +5,20 @@ import { Z } from '../zones';
 
 const byStrength = (ids: string[]) => [...ids].sort((a, b) => TEAMS[b].strength - TEAMS[a].strength);
 
+// Classificados conhecidos em dez/2026 (os vencedores da pré-Libertadores entram como os mais prováveis).
 const LIBERTADORES = byStrength([
-  'flamengo', 'palmeiras', 'cruzeiro', 'mirassol', 'fluminense', 'botafogo', 'bahia', 'corinthians',
-  'river-plate', 'boca-juniors', 'estudiantes', 'rosario-central', 'lanus', 'platense', 'independiente-rivadavia',
-  'nacional-uru', 'penarol', 'coquimbo', 'u-catolica', 'ldu', 'idv', 'barcelona-sc', 'junior', 'santa-fe',
-  'cerro-porteno', 'libertad', 'universitario', 'sporting-cristal', 'bolivar', 'always-ready', 'ucv', 'carabobo',
+  'flamengo', 'palmeiras', 'cruzeiro', 'fluminense', 'bahia', 'gremio', 'athletico-pr', 'santos',
+  'belgrano', 'boca-juniors', 'rosario-central', 'argentinos-jrs', 'platense', 'independiente-rivadavia',
+  'bolivar', 'always-ready', 'colo-colo', 'u-chile', 'coquimbo', 'atletico-nacional', 'junior',
+  'ldu', 'idv', 'barcelona-sc', 'olimpia', 'cerro-porteno', 'libertad', 'universitario', 'alianza-lima',
+  'penarol', 'carabobo', 'deportivo-tachira',
 ]);
 
 const SULAMERICANA = byStrength([
-  'atletico-mg', 'vasco', 'gremio', 'santos', 'bragantino', 'internacional', 'fortaleza', 'athletico-pr',
-  'racing', 'velez', 'independiente', 'argentinos-jrs', 'san-lorenzo', 'talleres', 'huracan',
-  'defensor', 'liverpool-uru', 'colo-colo', 'u-chile', 'emelec', 'atletico-nacional', 'millonarios', 'america-cali',
-  'medellin', 'olimpia', 'guarani-par', 'alianza-lima', 'cusco', 'the-strongest', 'blooming', 'deportivo-tachira',
-  'monagas',
+  'bragantino', 'vasco', 'atletico-mg', 'sao-paulo', 'corinthians', 'coritiba',
+  'river-plate', 'racing', 'velez', 'independiente', 'estudiantes', 'lanus', 'talleres', 'san-lorenzo', 'huracan',
+  'nacional-uru', 'defensor', 'liverpool-uru', 'u-catolica', 'emelec', 'millonarios', 'santa-fe', 'america-cali',
+  'medellin', 'guarani-par', 'sporting-cristal', 'melgar', 'cusco', 'the-strongest', 'blooming', 'ucv', 'monagas',
 ]);
 
 const SPECS_TAIL = [
@@ -44,7 +45,7 @@ export const libertadores: CompetitionDef = {
   name: 'CONMEBOL Libertadores',
   shortName: 'Libertadores',
   category: 'continental',
-  season: 2026,
+  season: 2027,
   description: '32 clubes em 8 grupos de 4 (ida e volta). Os 2 primeiros vão às oitavas; o 3º vai aos playoffs da Sul-Americana. Final em jogo único.',
   phases: [libGroups, libKo],
   champion: finalTie(libKo),
@@ -76,7 +77,7 @@ export const sulamericana: CompetitionDef = {
   name: 'CONMEBOL Sul-Americana',
   shortName: 'Sul-Americana',
   category: 'continental',
-  season: 2026,
+  season: 2027,
   description: '32 clubes em 8 grupos de 4. Os líderes vão direto às oitavas; os 2ºs enfrentam os 3ºs da Libertadores nos playoffs. Final em jogo único.',
   phases: [sulaGroups, sulaPlayoffs, sulaKo],
   champion: finalTie(sulaKo),

@@ -25,10 +25,14 @@ acesso e rebaixamento de cada time.
   (exibidos em itálico para diferenciar dos digitados).
 - **Chances**: 4.000 simulações do restante do campeonato a partir dos placares digitados.
 - Placares salvos no navegador (localStorage) e **link de compartilhamento** com os seus resultados.
-- **Escudos reais** de 186 clubes (todos os das Séries A, B e C, os estrangeiros e boa parte dos estaduais);
+- **Escudos reais** de 189 clubes (todos os das Séries A, B e C, os estrangeiros e boa parte dos estaduais);
   os demais usam um escudo genérico com as cores do clube.
-- **Editor de participantes das Séries A e B** (`#/editar`): troque clubes entre as séries, substitua por
-  qualquer clube brasileiro ou aplique automaticamente o acesso/rebaixamento da sua simulação.
+- **Editor de participantes das Séries A, B, C e D** (`#/editar`): troque clubes entre quaisquer duas séries,
+  substitua por qualquer clube brasileiro ou aplique automaticamente o acesso/rebaixamento da sua simulação
+  (A ⇄ B e B ⇄ C).
+- **Editor de grupos** (`#/grupos/<id>`) para todo torneio com fase de grupos formada por clubes fixos
+  (Libertadores, Sul-Americana, Série D, Copa do Nordeste, Paulistão, Mineiro…): troque clubes de grupo ou
+  faça um sorteio com potes.
 - Layout responsivo e tema escuro automático.
 
 ## Rodando
@@ -75,14 +79,16 @@ coloque `public/crests/<id>.webp` e acrescente o id em `src/data/crests.ts` (ou 
 
 ## Atualizando os dados
 
-Os participantes, regulamentos e forças dos times são **estimativas** baseadas na temporada 2026 e alguns
+Os participantes, regulamentos e forças dos times são **estimativas** para a temporada 2027 (listas das Séries A, B e C
+e classificados da Copa do Brasil/Libertadores conhecidos em dez/2026; a Série D e os estrangeiros têm partes
+estimadas; os estaduais ainda usam os clubes da edição anterior) e alguns
 formatos foram simplificados (ex.: fases preliminares da Libertadores/Sul-Americana não são simuladas,
 grupos são montados por força em vez de sorteio e a ordem das rodadas é gerada automaticamente).
 Para atualizar:
 
 - **Clubes**: edite `src/data/teams.ts` (uma linha por clube: id, nome, sigla, UF, força 30–95, cores).
-- **Séries A/B/C**: listas `SERIE_A`, `SERIE_B`, `SERIE_C` em `src/data/competitions/brasileirao.ts`.
-  A Série D é derivada dos estaduais com uma cota por estado (`REGION_ORDER`).
+- **Séries A/B/C/D**: listas `SERIE_A`, `SERIE_B`, `SERIE_C`, `SERIE_D` em `src/data/competitions/brasileirao.ts`
+  (na Série D, a ordem da lista define os 16 grupos regionais, de 6 em 6).
 - **Copas**: `src/data/competitions/copas.ts` e `conmebol.ts`.
 - **Estaduais**: `src/data/competitions/estaduais.ts`. Por padrão cada estadual usa todos os clubes da UF em
   `teams.ts`; formatos prontos: `top4` (turno único + semi e final), `top8` (+ quartas) e grupos cruzados

@@ -46,7 +46,7 @@ B_PATHS = {
     'olimpia': 'par/club-olimpia', 'millonarios': 'col/millonarios-fc', 'alianza-lima': 'per/club-alianza-lima',
     'atletico-nacional': 'col/atletico-nacional', 'racing': 'arg/racing-club', 'independiente': 'arg/independiente',
     'talleres': 'arg/talleres', 'river-plate': 'arg/river-plate', 'estudiantes': 'arg/estudiantes-de-la-plata',
-    'athletic': 'bra/athletic',
+    'athletic': 'bra/athletic', 'melgar': 'per/fbc-melgar',
 }
 
 

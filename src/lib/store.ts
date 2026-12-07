@@ -3,6 +3,7 @@ import { computeCompetition, type CCompetition } from '../engine/compute';
 import type { Rng } from '../engine/random';
 import type { MatchResult, ResultsMap } from '../engine/types';
 import { getCompetition } from '../data/competitions';
+import { GROUPS_EVENT, loadGroups, type GroupOverrides } from '../data/groups';
 import { currentParticipants, PARTICIPANTS_EVENT, type Participants } from '../data/participants';
 import { TEAMS } from '../data/teams';
 
@@ -47,20 +48,23 @@ export function computeById(compId: string, results: ResultsMap, rng?: Rng): CCo
   return computeCompetition(getCompetition(compId)!, results, { teams: TEAMS, rng, external });
 }
 
-/** Participantes atuais das Séries A e B; re-renderiza quando são editados. */
-export function useParticipants(): Participants {
-  const [p, setP] = useState(currentParticipants);
+function useStored<T>(read: () => T, events: string[]): T {
+  const [v, setV] = useState(read);
   useEffect(() => {
-    const on = () => setP(currentParticipants());
-    window.addEventListener(PARTICIPANTS_EVENT, on);
-    window.addEventListener('storage', on);
+    const on = () => setV(read());
+    for (const e of [...events, 'storage']) window.addEventListener(e, on);
     return () => {
-      window.removeEventListener(PARTICIPANTS_EVENT, on);
-      window.removeEventListener('storage', on);
+      for (const e of [...events, 'storage']) window.removeEventListener(e, on);
     };
-  }, []);
-  return p;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return v;
 }
+
+/** Participantes atuais das Séries A–D; re-renderiza quando são editados. */
+export const useParticipants = (): Participants => useStored(currentParticipants, [PARTICIPANTS_EVENT]);
+
+/** Grupos editados; re-renderiza quando mudam. */
+export const useGroupOverrides = (): GroupOverrides => useStored(loadGroups, [GROUPS_EVENT]);
 
 /**
  * Remove placares que deixaram de valer (times trocados) e devolve quantos foram apagados.
@@ -125,6 +129,26 @@ export function useResults(compId: string) {
 // ---------------------------------------------------------------------------
 
 type Compact = Record<string, [number, number, string, string, ('h' | 'a')?]>;
+
+const toB64Url = (text: string) => {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+const fromB64Url = (s: string) => {
+  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+};
+
+export const encodeJson = (v: unknown) => toB64Url(JSON.stringify(v));
+export function decodeJson(s: string): unknown {
+  try {
+    return JSON.parse(fromB64Url(s));
+  } catch {
+    return null;
+  }
+}
 
 export function encodeResults(results: ResultsMap): string {
   const compact: Compact = {};

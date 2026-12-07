@@ -5,11 +5,14 @@ import { ChancesView } from '../components/ChancesView';
 import { KnockoutView } from '../components/KnockoutView';
 import { LeagueView } from '../components/LeagueView';
 import { getCompetition } from '../data/competitions';
+import { editableGroupPhases, saveGroups, validGroupsFor } from '../data/groups';
 import { isDefault, isEditable, saveParticipants, validParticipants } from '../data/participants';
 import { TEAMS } from '../data/teams';
 import { createRng } from '../engine/random';
 import type { MatchResult, ResultsMap } from '../engine/types';
-import { computeById, decodeResults, encodeResults, useParticipants, useResults } from '../lib/store';
+import {
+  computeById, decodeJson, decodeResults, encodeJson, encodeResults, useGroupOverrides, useParticipants, useResults,
+} from '../lib/store';
 
 export function CompetitionPage() {
   const { id = '' } = useParams();
@@ -26,6 +29,7 @@ export function CompetitionPage() {
 
 function Competition({ id }: { id: string }) {
   const participants = useParticipants();
+  const groupOverrides = useGroupOverrides();
   const def = getCompetition(id)!;
   const { results, setResults, setResult } = useResults(id);
   const [params] = useSearchParams();
@@ -36,12 +40,22 @@ function Competition({ id }: { id: string }) {
   useEffect(() => {
     const r = params.get('r');
     if (!r) return;
-    // participantes editados das Séries A e B que vieram junto com o link
-    const pa = params.get('pa');
-    const pb = params.get('pb');
-    if (pa && pb) {
-      const p = { 'serie-a': pa.split('.'), 'serie-b': pb.split('.') };
-      if (validParticipants(p)) saveParticipants(p);
+    // participantes editados (Séries A–D) e grupos editados que vieram junto com o link
+    const p = params.get('p');
+    if (p) {
+      const decoded = decodeJson(p);
+      if (validParticipants(decoded)) saveParticipants(decoded);
+    }
+    const g = params.get('g');
+    if (g) {
+      const groups = decodeJson(g) as Record<string, unknown> | null;
+      const base = getCompetition(id)!;
+      const valid = Object.fromEntries(
+        editableGroupPhases(base)
+          .filter((ph) => validGroupsFor(ph, groups?.[ph.id]))
+          .map((ph) => [ph.id, groups![ph.id] as string[][]]),
+      );
+      if (Object.keys(valid).length) saveGroups(id, valid);
     }
     const decoded = decodeResults(r);
     if (decoded) {
@@ -51,7 +65,7 @@ function Competition({ id }: { id: string }) {
     navigate(`/c/${id}`, { replace: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // `def` muda quando os participantes são editados
+  // `def` muda quando os participantes ou os grupos são editados
   const comp = useMemo(() => computeById(id, results), [id, results, def]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // aba inicial: primeira fase ainda não concluída
@@ -97,10 +111,8 @@ function Competition({ id }: { id: string }) {
 
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const share = async () => {
-    const extra =
-      isEditable(id) && !isDefault(participants)
-        ? `&pa=${participants['serie-a'].join('.')}&pb=${participants['serie-b'].join('.')}`
-        : '';
+    let extra = isEditable(id) && !isDefault(participants) ? `&p=${encodeJson(participants)}` : '';
+    if (groupOverrides[id]) extra += `&g=${encodeJson(groupOverrides[id])}`;
     const url = `${location.origin}${location.pathname}#/c/${id}?r=${encodeResults(results)}${extra}`;
     try {
       await navigator.clipboard.writeText(url);
@@ -128,6 +140,9 @@ function Competition({ id }: { id: string }) {
           <button className="btn primary" onClick={() => simulate()}>🎲 Simular restante</button>
           {isEditable(id) && (
             <Link className="btn" to="/editar">✏️ Editar participantes</Link>
+          )}
+          {editableGroupPhases(def).length > 0 && (
+            <Link className="btn" to={`/grupos/${id}`}>🗂️ Editar grupos</Link>
           )}
           <button className="btn" onClick={clearSimulated} disabled={!hasSim}>Limpar simulados</button>
           <button className={`btn${confirmClear ? ' danger' : ''}`} onClick={clearAll} disabled={!Object.keys(results).length}>

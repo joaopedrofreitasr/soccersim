@@ -18,7 +18,7 @@ const base = (s: StateInfo, description: string): Omit<CompetitionDef, 'phases' 
   name: s.name,
   shortName: s.shortName,
   category: 'estadual',
-  season: 2026,
+  season: 2027,
   uf: s.uf,
   description,
   notes: ['Participantes e regulamento aproximados/simplificados — ajuste em src/data/competitions/estaduais.ts.'],

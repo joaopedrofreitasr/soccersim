@@ -1,5 +1,6 @@
 import { HashRouter, Link, Route, Routes } from 'react-router-dom';
 import { CompetitionPage } from './pages/CompetitionPage';
+import { EditGroups } from './pages/EditGroups';
 import { EditParticipants } from './pages/EditParticipants';
 import { Home } from './pages/Home';
 
@@ -17,6 +18,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/c/:id" element={<CompetitionPage />} />
           <Route path="/editar" element={<EditParticipants />} />
+          <Route path="/grupos/:id" element={<EditGroups />} />
         </Routes>
       </main>
       <footer className="footer">
