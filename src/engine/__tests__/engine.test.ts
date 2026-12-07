@@ -32,6 +32,32 @@ describe('roundRobinPairs', () => {
   });
 });
 
+describe('pots4 (Paulistão 2027)', () => {
+  it('8 rodadas; cada time joga 1 vez por rodada e enfrenta 2 de cada pote, sem repetir', () => {
+    const ids = Array.from({ length: 16 }, (_, i) => `t${i}`);
+    const slots = generateLeagueFixtures({ ...groupPhase('liga', 'x', [teams(ids)], 1), fixtures: 'pots4' });
+    expect(slots).toHaveLength(64);
+    expect(Math.max(...slots.map((s) => s.round))).toBe(8);
+    const seenPair = new Set<string>();
+    const perPot = new Map<string, number>();
+    const home = new Map<number, number>();
+    for (let r = 1; r <= 8; r++) {
+      const inRound = slots.filter((s) => s.round === r).flatMap((s) => [s.home[1], s.away[1]]);
+      expect(new Set(inRound).size).toBe(16);
+    }
+    for (const s of slots) {
+      const [a, b] = [s.home[1], s.away[1]];
+      const key = [a, b].sort().join('-');
+      expect(seenPair.has(key)).toBe(false);
+      seenPair.add(key);
+      for (const [x, y] of [[a, b], [b, a]]) perPot.set(`${x}:${Math.floor(y / 4)}`, (perPot.get(`${x}:${Math.floor(y / 4)}`) ?? 0) + 1);
+      home.set(a, (home.get(a) ?? 0) + 1);
+    }
+    for (const n of perPot.values()) expect(n).toBe(2);
+    for (let t = 0; t < 16; t++) expect(Math.abs((home.get(t) ?? 0) - 4)).toBeLessThanOrEqual(1);
+  });
+});
+
 describe('crossGroups', () => {
   it('cada time enfrenta todos dos outros grupos exatamente uma vez', () => {
     const ph = groupPhase('g', 'G', [0, 1, 2, 3].map((g) => teams([0, 1, 2, 3].map((i) => `t${g}${i}`))), 1, [], {

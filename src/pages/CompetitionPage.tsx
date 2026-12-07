@@ -6,12 +6,14 @@ import { KnockoutView } from '../components/KnockoutView';
 import { LeagueView } from '../components/LeagueView';
 import { getCompetition } from '../data/competitions';
 import { editableGroupPhases, saveGroups, validGroupsFor } from '../data/groups';
-import { isDefault, isEditable, saveParticipants, validParticipants } from '../data/participants';
-import { TEAMS } from '../data/teams';
-import { createRng } from '../engine/random';
-import type { MatchResult, ResultsMap } from '../engine/types';
 import {
-  computeById, decodeJson, decodeResults, encodeJson, encodeResults, useGroupOverrides, useParticipants, useResults,
+  currentParticipants, familyLists, FAMILY_OF, isDefaultFamily, isEditable, mergeParticipants, saveParticipants,
+} from '../data/participants';
+import { TEAMS } from '../data/teams';
+import type { MatchResult } from '../engine/types';
+import {
+  computeById, decodeJson, decodeResults, encodeJson, encodeResults, simulateDependencies, simulateOpen, useGroupOverrides,
+  useParticipants, useResults,
 } from '../lib/store';
 
 export function CompetitionPage() {
@@ -43,8 +45,8 @@ function Competition({ id }: { id: string }) {
     // participantes editados (Séries A–D) e grupos editados que vieram junto com o link
     const p = params.get('p');
     if (p) {
-      const decoded = decodeJson(p);
-      if (validParticipants(decoded)) saveParticipants(decoded);
+      const merged = mergeParticipants(currentParticipants(), decodeJson(p));
+      saveParticipants(merged);
     }
     const g = params.get('g');
     if (g) {
@@ -80,16 +82,18 @@ function Competition({ id }: { id: string }) {
   /** Simula partidas em aberto (todas ou só as indicadas) e grava os placares gerados. */
   const simulate = (only?: string[]) => {
     const set = only ? new Set(only) : undefined;
-    // simula repetidamente: placares de uma fase liberam a fase seguinte
-    let current: ResultsMap = results;
-    for (let i = 0; i < 10; i++) {
-      const c = computeByIdWith(id, current, set);
-      const n = Object.keys(c).length;
-      if (!n) break;
-      current = { ...current, ...c };
-      if (set) break;
-    }
-    setResults(() => current);
+    // Campeonatos dos quais este depende (ex.: Libertadores → Sul-Americana) são simulados e gravados antes,
+    // na simulação completa ou quando algum jogo pedido ainda espera times vindos deles.
+    const waiting =
+      !set ||
+      comp.phases.some((p) =>
+        (p.kind === 'league' ? p.matches : p.rounds.flatMap((r) => r.ties.flatMap((t) => t.matches))).some(
+          (m) => set.has(m.id) && (!m.homeId || !m.awayId),
+        ),
+      );
+    const deps = waiting ? simulateDependencies(id) : [];
+    setResults((prev) => simulateOpen(id, prev, set));
+    if (deps.length) flash(`${deps.join(', ')} também foi simulada para definir os classificados que vêm de lá.`);
   };
 
   const clearSimulated = () =>
@@ -111,7 +115,11 @@ function Competition({ id }: { id: string }) {
 
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const share = async () => {
-    let extra = isEditable(id) && !isDefault(participants) ? `&p=${encodeJson(participants)}` : '';
+    const family = FAMILY_OF[id];
+    let extra =
+      family && isEditable(id) && !isDefaultFamily(family, participants)
+        ? `&p=${encodeJson(familyLists(family, participants))}`
+        : '';
     if (groupOverrides[id]) extra += `&g=${encodeJson(groupOverrides[id])}`;
     const url = `${location.origin}${location.pathname}#/c/${id}?r=${encodeResults(results)}${extra}`;
     try {
@@ -139,7 +147,7 @@ function Competition({ id }: { id: string }) {
         <div className="toolbar">
           <button className="btn primary" onClick={() => simulate()}>🎲 Simular restante</button>
           {isEditable(id) && (
-            <Link className="btn" to="/editar">✏️ Editar participantes</Link>
+            <Link className="btn" to={`/editar/${FAMILY_OF[id].id}`}>✏️ Editar participantes</Link>
           )}
           {editableGroupPhases(def).length > 0 && (
             <Link className="btn" to={`/grupos/${id}`}>🗂️ Editar grupos</Link>
@@ -210,11 +218,4 @@ function Competition({ id }: { id: string }) {
       {toast && <div className="toast">{toast}</div>}
     </div>
   );
-}
-
-function computeByIdWith(id: string, results: ResultsMap, only?: Set<string>): ResultsMap {
-  const rng = createRng((Math.random() * 2 ** 32) >>> 0);
-  const c = computeById(id, results, rng);
-  if (!only) return c.generated;
-  return Object.fromEntries(Object.entries(c.generated).filter(([mid]) => only.has(mid)));
 }

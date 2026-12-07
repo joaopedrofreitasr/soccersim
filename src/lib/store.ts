@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { computeCompetition, type CCompetition } from '../engine/compute';
-import type { Rng } from '../engine/random';
+import { createRng, type Rng } from '../engine/random';
 import type { MatchResult, ResultsMap } from '../engine/types';
-import { getCompetition } from '../data/competitions';
+import { dependenciesOf, getCompetition } from '../data/competitions';
 import { GROUPS_EVENT, loadGroups, type GroupOverrides } from '../data/groups';
 import { currentParticipants, PARTICIPANTS_EVENT, type Participants } from '../data/participants';
 import { TEAMS } from '../data/teams';
@@ -58,6 +58,42 @@ function useStored<T>(read: () => T, events: string[]): T {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return v;
+}
+
+/**
+ * Simula as partidas em aberto (todas ou só as de `only`) e devolve os placares com os simulados.
+ * Sem `only`, repete até não sobrar nada: placares de uma fase liberam a seguinte.
+ */
+export function simulateOpen(compId: string, results: ResultsMap, only?: Set<string>): ResultsMap {
+  let current = results;
+  for (let i = 0; i < 15; i++) {
+    const rng = createRng((Math.random() * 2 ** 32) >>> 0);
+    const generated = computeById(compId, current, rng).generated;
+    const picked = only ? Object.fromEntries(Object.entries(generated).filter(([mid]) => only.has(mid))) : generated;
+    if (!Object.keys(picked).length) break;
+    current = { ...current, ...picked };
+    if (only) break;
+  }
+  return current;
+}
+
+/**
+ * Simula e grava o que falta nos campeonatos dos quais `compId` depende (ex.: a Libertadores, que manda
+ * os 3ºs colocados para os playoffs da Sul-Americana). Devolve os nomes dos campeonatos simulados.
+ */
+export function simulateDependencies(compId: string): string[] {
+  const def = getCompetition(compId);
+  if (!def) return [];
+  const names: string[] = [];
+  for (const dep of dependenciesOf(def)) {
+    const before = loadResults(dep);
+    const after = simulateOpen(dep, before);
+    if (Object.keys(after).length !== Object.keys(before).length) {
+      saveResults(dep, after);
+      names.push(getCompetition(dep)?.shortName ?? dep);
+    }
+  }
+  return names;
 }
 
 /** Participantes atuais das Séries A–D; re-renderiza quando são editados. */

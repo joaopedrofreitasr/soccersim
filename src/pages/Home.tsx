@@ -43,7 +43,7 @@ export function Home() {
             <h2>
               {CATEGORY_LABELS[cat]}
               {cat === 'nacional' && (
-                <Link to="/editar" className="edit-link">✏️ Editar participantes das Séries A, B, C e D</Link>
+                <Link to="/editar" className="edit-link">✏️ Editar participantes (Séries A–D e estaduais SP, RJ, MG e RS)</Link>
               )}
             </h2>
             <div className="comp-grid">

@@ -25,11 +25,16 @@ acesso e rebaixamento de cada time.
   (exibidos em itálico para diferenciar dos digitados).
 - **Chances**: 4.000 simulações do restante do campeonato a partir dos placares digitados.
 - Placares salvos no navegador (localStorage) e **link de compartilhamento** com os seus resultados.
-- **Escudos reais** de 189 clubes (todos os das Séries A, B e C, os estrangeiros e boa parte dos estaduais);
+- **Escudos reais** de 197 clubes (todos os das Séries A, B e C, os estrangeiros e boa parte dos estaduais);
   os demais usam um escudo genérico com as cores do clube.
-- **Editor de participantes das Séries A, B, C e D** (`#/editar`): troque clubes entre quaisquer duas séries,
-  substitua por qualquer clube brasileiro ou aplique automaticamente o acesso/rebaixamento da sua simulação
-  (A ⇄ B e B ⇄ C).
+- **Editor de participantes** (`#/editar/<família>`):
+  - Brasileirão: troque clubes entre quaisquer duas das Séries A–D, substitua por qualquer clube brasileiro ou
+    aplique automaticamente o acesso/rebaixamento da sua simulação (A ⇄ B e B ⇄ C);
+  - Paulistão, Carioca, Mineiro e Gauchão: troque clubes entre a 1ª e a 2ª divisão do estado (a 2ª não é
+    simulada, serve de base para o acesso) ou substitua por outro clube do estado; os rebaixados da sua
+    simulação aparecem marcados. O clube que entra herda a vaga, o grupo e o pote de quem saiu.
+- **Campeonatos que dependem de outros** (Sul-Americana ← 3ºs da Libertadores): ao simular, o campeonato de
+  origem é simulado e salvo junto.
 - **Editor de grupos** (`#/grupos/<id>`) para todo torneio com fase de grupos formada por clubes fixos
   (Libertadores, Sul-Americana, Série D, Copa do Nordeste, Paulistão, Mineiro…): troque clubes de grupo ou
   faça um sorteio com potes.
@@ -80,8 +85,9 @@ coloque `public/crests/<id>.webp` e acrescente o id em `src/data/crests.ts` (ou 
 ## Atualizando os dados
 
 Os participantes, regulamentos e forças dos times são **estimativas** para a temporada 2027 (listas das Séries A, B e C
-e classificados da Copa do Brasil/Libertadores conhecidos em dez/2026; a Série D e os estrangeiros têm partes
-estimadas; os estaduais ainda usam os clubes da edição anterior) e alguns
+e classificados da Copa do Brasil/Libertadores conhecidos em dez/2026; Paulistão, Carioca, Mineiro e Gauchão com
+os clubes e grupos de 2027; a Série D, os estrangeiros e as 2ªs divisões estaduais têm partes estimadas; os demais
+estaduais ainda usam os clubes da edição anterior) e alguns
 formatos foram simplificados (ex.: fases preliminares da Libertadores/Sul-Americana não são simuladas,
 grupos são montados por força em vez de sorteio e a ordem das rodadas é gerada automaticamente).
 Para atualizar:
@@ -90,7 +96,9 @@ Para atualizar:
 - **Séries A/B/C/D**: listas `SERIE_A`, `SERIE_B`, `SERIE_C`, `SERIE_D` em `src/data/competitions/brasileirao.ts`
   (na Série D, a ordem da lista define os 16 grupos regionais, de 6 em 6).
 - **Copas**: `src/data/competitions/copas.ts` e `conmebol.ts`.
-- **Estaduais**: `src/data/competitions/estaduais.ts`. Por padrão cada estadual usa todos os clubes da UF em
+- **Estaduais**: `src/data/competitions/estaduais.ts` (listas `SP_A1`/`SP_A2`, `RJ_A1`/`RJ_A2`,
+  `MG_A1`/`MG_A2`, `RS_A1`/`RS_A2` para os estaduais editáveis; as famílias de divisões ficam em
+  `src/data/participants.ts`). Por padrão cada estadual usa todos os clubes da UF em
   `teams.ts`; formatos prontos: `top4` (turno único + semi e final), `top8` (+ quartas) e grupos cruzados
   (Paulista, Mineiro).
 

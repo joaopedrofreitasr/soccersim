@@ -66,7 +66,11 @@ export interface LeaguePhaseDef {
    * "roundRobin": cada time enfrenta os do próprio grupo.
    * "crossGroups": cada time enfrenta todos os times dos OUTROS grupos (ex.: Paulistão, Nordestão).
    */
-  fixtures?: 'roundRobin' | 'crossGroups';
+  /**
+   * roundRobin: todos contra todos dentro do grupo; crossGroups: cada time enfrenta os dos outros grupos;
+   * pots4: grupo único de 16 em 4 potes de 4 (ordem da lista), cada time enfrenta 2 de cada pote (8 rodadas).
+   */
+  fixtures?: 'roundRobin' | 'crossGroups' | 'pots4';
   /** Zonas de classificação, aplicadas às posições dentro de cada grupo. */
   zones?: Zone[];
   /** Zonas aplicadas à classificação geral (quando relevante, ex.: rebaixamento geral). */

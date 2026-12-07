@@ -21,7 +21,13 @@ export function KnockoutView({ phase, onResult, onSimulate }: Props) {
   const [ri, setRi] = useState(() => currentRound(phase));
   useEffect(() => setRi(currentRound(phase)), [phase.def.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const round = phase.rounds[Math.min(ri, phase.rounds.length - 1)];
-  const open = round.ties.flatMap((t) => t.matches).filter((m) => m.homeId && m.awayId && (!m.result || m.needsPenalties));
+  // Jogo que só espera o time vindo de outro campeonato (ex.: 3º da Libertadores) também pode ser
+  // simulado: o outro campeonato é simulado junto.
+  const onlyExternalMissing = (t: CTie) =>
+    ('comp' in t.def.home && !!t.awayId) || ('comp' in t.def.away && !!t.homeId);
+  const open = round.ties.flatMap((t) =>
+    t.matches.filter((m) => ((m.homeId && m.awayId) || onlyExternalMissing(t)) && (!m.result || m.needsPenalties)),
+  );
 
   return (
     <>

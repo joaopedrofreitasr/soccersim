@@ -1,5 +1,6 @@
 import {
-  best, bracket, finalTie, groupPhase, groupsThenPlayoffs, leagueThenPlayoffs, seededPairs, snakeGroups, teams,
+  bracket, chunk, finalTie, groupPhase, groupsThenPlayoffs, leaguePhase, leagueThenPlayoffs, playoffSpecs, pos,
+  seededPairs, teams,
 } from '../../engine/formats';
 import type { CompetitionDef, UF, Zone } from '../../engine/types';
 import { TEAMS, teamsOfState } from '../teams';
@@ -51,43 +52,124 @@ function top8(s: StateInfo, ids: string[], relegated = 2, qfLegs: 1 | 2 = 1): Co
 const st = (uf: UF, name: string, shortName: string): StateInfo => ({ uf, name, shortName });
 const all = (uf: UF) => teamsOfState(uf);
 
-// ---------------- São Paulo: 4 grupos, cada time enfrenta os dos outros grupos ----------------
-const SP_TEAMS = byStrength([
-  'palmeiras', 'corinthians', 'sao-paulo', 'santos', 'bragantino', 'mirassol', 'novorizontino', 'botafogo-sp',
-  'ponte-preta', 'guarani', 'portuguesa', 'sao-bernardo', 'velo-clube', 'noroeste', 'primavera-sp', 'capivariano',
-]);
-const paulista = groupsThenPlayoffs(
-  base(st('SP', 'Campeonato Paulista', 'Paulistão'), '16 clubes em 4 grupos de 4; cada time enfrenta os 12 dos outros grupos. Os 2 melhores de cada grupo vão às quartas (jogo único, melhor campanha em casa); semifinal em jogo único e final em ida e volta. Os 2 piores na classificação geral caem.'),
-  snakeGroups(SP_TEAMS, 4),
-  1,
-  [Z.next(1, 2, 'Quartas')],
-  { perGroup: 2, fixtures: 'crossGroups', qualify: 8, legs: [1, 1, 2], overallZones: [Z.rebaixa(15, 16)] },
-);
+// ===========================================================================
+// Estaduais com participantes editáveis (1ª e 2ª divisões) — temporada 2027
+// ===========================================================================
 
-// ---------------- Minas Gerais: 3 grupos de 4 cruzados; líderes + melhor 2º ----------------
-const MG_TEAMS = byStrength([
-  'atletico-mg', 'cruzeiro', 'america-mg', 'athletic', 'tombense', 'pouso-alegre', 'urt', 'betim', 'democrata-gv',
-  'uberlandia', 'itabirito', 'north',
+/** Paulistão 2027 (a ordem define os 4 potes, de 4 em 4). */
+export const SP_A1 = byStrength([
+  'palmeiras', 'corinthians', 'sao-paulo', 'santos', 'bragantino', 'mirassol', 'novorizontino', 'botafogo-sp',
+  'guarani', 'portuguesa', 'sao-bernardo', 'ferroviaria', 'noroeste', 'primavera-sp', 'capivariano', 'juventus-sp',
 ]);
-const mgGroups = groupPhase('grupos', '1ª fase', snakeGroups(MG_TEAMS, 3).map(teams), 1, [Z.next(1, 1, 'Semifinal')], {
-  fixtures: 'crossGroups',
-  overallZones: [Z.rebaixa(11, 12)],
-  showOverall: true,
-});
-const mgKo = bracket(
-  'mm',
-  'Mata-mata',
-  seededPairs(4, (s) => (s <= 3 ? best('grupos', 1, s) : best('grupos', 2, 1))),
-  [
-    { name: 'Semifinal', key: 'sf', legs: 2 },
-    { name: 'Final', key: 'final', legs: 2 },
-  ],
-);
-const mineiro: CompetitionDef = {
-  ...base(st('MG', 'Campeonato Mineiro', 'Mineiro'), '12 clubes em 3 grupos de 4; cada time enfrenta os 8 dos outros grupos. Os líderes e o melhor 2º vão à semifinal; semifinal e final em ida e volta. Os 2 piores na geral caem.'),
-  phases: [mgGroups, mgKo],
-  champion: finalTie(mgKo),
-};
+export const SP_A2 = byStrength([
+  'ponte-preta', 'velo-clube', 'agua-santa', 'inter-limeira', 'ituano', 'linense', 'monte-azul', 'osasco-sporting',
+  'santo-andre', 'sao-jose-sp', 'sertaozinho', 'taubate', 'votuporanguense', 'xv-piracicaba', 'marilia',
+  'portuguesa-santista',
+]);
+
+/** Carioca 2027: os 6 primeiros formam o Grupo A e os 6 últimos o Grupo B. */
+export const RJ_A1 = [
+  'flamengo', 'vasco', 'volta-redonda', 'nova-iguacu', 'bangu', 'sampaio-correa-rj',
+  'fluminense', 'botafogo', 'boavista-rj', 'madureira', 'portuguesa-rj', 'americano',
+];
+export const RJ_A2 = [
+  'marica', 'america-rj', 'audax-rio', 'resende', 'olaria', 'bonsucesso', 'cabofriense', 'perolas-negras',
+  'sao-goncalo', 'serrano-rj', 'araruama',
+];
+
+/** Mineiro 2027: Grupo A (6 primeiros) e Grupo B (6 últimos). */
+export const MG_A1 = [
+  'atletico-mg', 'tombense', 'pouso-alegre', 'north', 'betim', 'villa-nova',
+  'cruzeiro', 'america-mg', 'uberlandia', 'urt', 'itabirito', 'democrata-sl',
+];
+export const MG_A2 = byStrength([
+  'athletic', 'democrata-gv', 'ipatinga', 'guarani-mg', 'coimbra', 'mamore', 'uberaba', 'valeriodoce', 'aymores',
+  'boa-esporte', 'patrocinense', 'caldense',
+]);
+
+/** Gauchão 2027: Grupo A (6 primeiros) e Grupo B (6 últimos). */
+export const RS_A1 = [
+  'gremio', 'caxias', 'sao-jose-rs', 'guarany-bage', 'monsoon', 'passo-fundo',
+  'internacional', 'juventude', 'ypiranga-rs', 'brasil-pelotas', 'novo-hamburgo', 'sao-luiz',
+];
+export const RS_A2 = byStrength([
+  'avenida', 'inter-sm', 'pelotas', 'esportivo', 'aimore', 'gloria', 'lajeadense', 'sao-paulo-rs', 'santa-cruz-rs',
+  'gramadense', 'uniao-frederiquense', 'cruzeiro-rs',
+]);
+
+const editableNote = 'Troque participantes com a 2ª divisão em "Editar participantes".';
+
+export function buildPaulista(ids: string[]): CompetitionDef {
+  const liga = leaguePhase('liga', '1ª fase', teams(ids), 1, [Z.next(1, 8, 'Quartas'), Z.rebaixa(15, 16)]);
+  liga.fixtures = 'pots4';
+  const ko = bracket('mm', 'Mata-mata', seededPairs(8, (s) => pos('liga', s)), playoffSpecs(8, { qualify: 8, legs: [1, 1, 2] }));
+  return {
+    ...base(
+      st('SP', 'Campeonato Paulista', 'Paulistão'),
+      '16 clubes em tabela única: cada time faz 8 jogos, contra 2 adversários de cada um dos 4 potes. Os 8 primeiros vão às quartas (jogo único, melhor campanha em casa); semifinal em jogo único e final em ida e volta. Os 2 últimos caem para a A2.',
+    ),
+    phases: [liga, ko],
+    champion: finalTie(ko),
+    notes: [
+      'Os potes seguem a ordem da lista de participantes (os 4 mais fortes no pote 1 etc.); os confrontos dentro de cada pote não seguem o sorteio oficial.',
+      editableNote,
+    ],
+  };
+}
+
+export function buildCarioca(ids: string[]): CompetitionDef {
+  return {
+    ...groupsThenPlayoffs(
+      base(
+        st('RJ', 'Campeonato Carioca', 'Carioca'),
+        '12 clubes em 2 grupos de 6; cada time enfrenta os 6 do outro grupo. Os 2 melhores de cada grupo vão à semifinal (jogo único, melhor campanha em casa) e a final é em jogo único. O último na classificação geral cai.',
+      ),
+      chunk(ids, 6),
+      1,
+      [Z.next(1, 2, 'Semifinal')],
+      { perGroup: 2, fixtures: 'crossGroups', qualify: 4, legs: [1, 1], overallZones: [Z.rebaixa(12, 12)] },
+    ),
+    notes: ['Regulamento simplificado (sem Taça Rio nem repescagem do penúltimo).', editableNote],
+  };
+}
+
+export function buildMineiro(ids: string[]): CompetitionDef {
+  return {
+    ...groupsThenPlayoffs(
+      base(
+        st('MG', 'Campeonato Mineiro', 'Mineiro'),
+        '12 clubes em 2 grupos de 6; cada time enfrenta os 6 do outro grupo. Os 4 melhores de cada grupo vão às quartas; todo o mata-mata é em ida e volta. O último de cada grupo cai para o Módulo II.',
+      ),
+      chunk(ids, 6),
+      1,
+      [Z.next(1, 4, 'Quartas'), Z.rebaixa(6, 6)],
+      { perGroup: 4, fixtures: 'crossGroups', qualify: 8, legs: [2, 2, 2], overallZones: [] },
+    ),
+    notes: [editableNote],
+  };
+}
+
+export function buildGaucho(ids: string[]): CompetitionDef {
+  const def = groupsThenPlayoffs(
+    base(
+      st('RS', 'Campeonato Gaúcho', 'Gauchão'),
+      '12 clubes em 2 grupos de 6; cada time enfrenta os 6 do outro grupo. Os 4 melhores de cada grupo vão às quartas (mata-mata em ida e volta). Os 5º e 6º de cada grupo jogam um quadrangular (ida e volta) e os 2 piores caem para a A2.',
+    ),
+    chunk(ids, 6),
+    1,
+    [Z.next(1, 4, 'Quartas'), Z.playoffs(5, 6, 'Quadrangular do rebaixamento')],
+    { perGroup: 4, fixtures: 'crossGroups', qualify: 8, legs: [2, 2, 2], overallZones: [] },
+  );
+  const quad = groupPhase(
+    'rebaixamento',
+    'Quadrangular do rebaixamento',
+    [[pos('grupos', 5, 0), pos('grupos', 6, 1), pos('grupos', 5, 1), pos('grupos', 6, 0)]],
+    2,
+    [Z.rebaixa(3, 4)],
+  );
+  quad.groups[0].name = 'Quadrangular';
+  return { ...def, phases: [...def.phases, quad], notes: [editableNote] };
+}
 
 export const ESTADUAIS: CompetitionDef[] = [
   top4(st('AC', 'Campeonato Acreano', 'Acreano'), all('AC'), 1),
@@ -102,19 +184,19 @@ export const ESTADUAIS: CompetitionDef[] = [
   top4(st('MA', 'Campeonato Maranhense', 'Maranhense'), all('MA'), 1),
   top8(st('MT', 'Campeonato Mato-Grossense', 'Mato-Grossense'), all('MT'), 2),
   top8(st('MS', 'Campeonato Sul-Mato-Grossense', 'Sul-Mato-Grossense'), all('MS'), 2),
-  mineiro,
+  buildMineiro(MG_A1),
   top8(st('PA', 'Campeonato Paraense', 'Parazão'), all('PA'), 2),
   top4(st('PB', 'Campeonato Paraibano', 'Paraibano'), all('PB'), 2),
   top8(st('PR', 'Campeonato Paranaense', 'Paranaense'), all('PR'), 2, 2),
   top8(st('PE', 'Campeonato Pernambucano', 'Pernambucano'), all('PE'), 2),
   top4(st('PI', 'Campeonato Piauiense', 'Piauiense'), all('PI'), 1),
-  top4(st('RJ', 'Campeonato Carioca', 'Carioca'), all('RJ'), 1),
+  buildCarioca(RJ_A1),
   top4(st('RN', 'Campeonato Potiguar', 'Potiguar'), all('RN'), 1),
-  top8(st('RS', 'Campeonato Gaúcho', 'Gauchão'), all('RS'), 2),
+  buildGaucho(RS_A1),
   top4(st('RO', 'Campeonato Rondoniense', 'Rondoniense'), all('RO'), 1),
   top4(st('RR', 'Campeonato Roraimense', 'Roraimense'), all('RR'), 1),
   top8(st('SC', 'Campeonato Catarinense', 'Catarinense'), all('SC'), 2, 2),
-  paulista,
+  buildPaulista(SP_A1),
   top4(st('SE', 'Campeonato Sergipano', 'Sergipano'), all('SE'), 1),
   top4(st('TO', 'Campeonato Tocantinense', 'Tocantinense'), all('TO'), 1),
 ];

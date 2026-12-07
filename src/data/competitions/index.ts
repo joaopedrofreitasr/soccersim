@@ -1,10 +1,10 @@
 import type { Category, CompetitionDef } from '../../engine/types';
 import { buildSerieA, buildSerieB, buildSerieC, buildSerieD, serieA, serieB, serieC, serieD } from './brasileirao';
-import { currentParticipants, isEditable, type EditableId } from '../participants';
+import { currentParticipants, isEditable } from '../participants';
 import { applyGroups, loadGroups } from '../groups';
 import { copaDoBrasil, copaNordeste, copaVerde } from './copas';
 import { libertadores, sulamericana } from './conmebol';
-import { ESTADUAIS } from './estaduais';
+import { buildCarioca, buildGaucho, buildMineiro, buildPaulista, ESTADUAIS } from './estaduais';
 
 export const COMPETITIONS: CompetitionDef[] = [
   serieA, serieB, serieC, serieD,
@@ -19,23 +19,28 @@ export const COMPETITION_BY_ID: Record<string, CompetitionDef> = Object.fromEntr
 
 const editedCache = new Map<string, CompetitionDef>();
 
-const BUILDERS: Record<EditableId, (ids: string[]) => CompetitionDef> = {
+/** Campeonatos com participantes editáveis: como montar a definição a partir da lista de clubes. */
+const BUILDERS: Record<string, (ids: string[]) => CompetitionDef> = {
   'serie-a': buildSerieA,
   'serie-b': buildSerieB,
   'serie-c': buildSerieC,
   'serie-d': buildSerieD,
+  'estadual-sp': buildPaulista,
+  'estadual-rj': buildCarioca,
+  'estadual-mg': buildMineiro,
+  'estadual-rs': buildGaucho,
 };
 
-/** Definição de um campeonato com as edições do usuário (participantes das Séries A–D e grupos). */
+/** Definição de um campeonato com as edições do usuário (participantes e grupos). */
 export function getCompetition(id: string): CompetitionDef | undefined {
   if (!COMPETITION_BY_ID[id]) return undefined;
-  const ids = isEditable(id) ? currentParticipants()[id] : null;
+  const ids = isEditable(id) && BUILDERS[id] ? currentParticipants()[id] : null;
   const groups = loadGroups()[id];
   if (!ids && !groups) return COMPETITION_BY_ID[id];
   const key = `${id}:${ids?.join() ?? ''}:${groups ? JSON.stringify(groups) : ''}`;
   let def = editedCache.get(key);
   if (!def) {
-    const base = ids && isEditable(id) ? BUILDERS[id](ids) : COMPETITION_BY_ID[id];
+    const base = ids ? BUILDERS[id](ids) : COMPETITION_BY_ID[id];
     def = applyGroups(base, groups);
     if (editedCache.size > 50) editedCache.clear();
     editedCache.set(key, def);
@@ -45,7 +50,7 @@ export function getCompetition(id: string): CompetitionDef | undefined {
 
 /** Definição só com os participantes editados (sem a edição de grupos) — base do editor de grupos. */
 export function getCompetitionWithoutGroups(id: string): CompetitionDef | undefined {
-  return isEditable(id) ? BUILDERS[id](currentParticipants()[id]) : COMPETITION_BY_ID[id];
+  return isEditable(id) && BUILDERS[id] ? BUILDERS[id](currentParticipants()[id]) : COMPETITION_BY_ID[id];
 }
 
 export const CATEGORY_LABELS: Record<Category, string> = {

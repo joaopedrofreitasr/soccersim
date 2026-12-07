@@ -18,6 +18,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/c/:id" element={<CompetitionPage />} />
           <Route path="/editar" element={<EditParticipants />} />
+          <Route path="/editar/:family" element={<EditParticipants />} />
           <Route path="/grupos/:id" element={<EditGroups />} />
         </Routes>
       </main>

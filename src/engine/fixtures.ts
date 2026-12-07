@@ -45,6 +45,36 @@ export function generateLeagueFixtures(def: LeaguePhaseDef): FixtureSlot[] {
       });
       firstLeg.push(round);
     }
+  } else if (def.fixtures === 'pots4') {
+    // 16 times em 4 potes de 4 (índices 4p..4p+3). Cada time enfrenta 2 adversários de cada pote:
+    // 6 rodadas entre potes diferentes (3 pareamentos de potes × 2) e 2 rodadas dentro do pote.
+    const n = def.groups[0].teams.length;
+    if (n !== 16) throw new Error(`pots4 exige 16 times (${def.id})`);
+    const t = (pot: number, i: number): [number, number] => [0, pot * 4 + (((i % 4) + 4) % 4)];
+    const potPairings = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
+    potPairings.forEach((pairing, pi) => {
+      for (const shift of [0, 1]) {
+        const round: [[number, number], [number, number]][] = [];
+        for (const [p, q] of pairing) {
+          for (let i = 0; i < 4; i++) {
+            // os jogos entre dois potes formam um ciclo p0-q1-p1-q2-…; orientá-lo em um sentido dá
+            // exatamente 1 jogo em casa e 1 fora para cada time (o sentido alterna entre pareamentos)
+            const pHome = (shift === 1) !== (pi % 2 === 1);
+            round.push(pHome ? [t(p, i), t(q, i + shift)] : [t(q, i + shift), t(p, i)]);
+          }
+        }
+        firstLeg.push(round);
+      }
+    });
+    // dentro do pote: ciclo 0-1-2-3-0 dividido em duas rodadas
+    for (const start of [0, 1]) {
+      const round: [[number, number], [number, number]][] = [];
+      for (let p = 0; p < 4; p++) {
+        // ciclo orientado: cada time recebe um jogo e visita no outro
+        for (const i of [start, start + 2]) round.push(p % 2 === 0 ? [t(p, i), t(p, i + 1)] : [t(p, i + 1), t(p, i)]);
+      }
+      firstLeg.push(round);
+    }
   } else {
     // Cada time enfrenta todos os times dos outros grupos uma vez.
     const groupRounds = roundRobinPairs(def.groups.length);
