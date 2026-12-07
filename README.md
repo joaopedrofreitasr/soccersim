@@ -25,6 +25,10 @@ acesso e rebaixamento de cada time.
   (exibidos em itálico para diferenciar dos digitados).
 - **Chances**: 4.000 simulações do restante do campeonato a partir dos placares digitados.
 - Placares salvos no navegador (localStorage) e **link de compartilhamento** com os seus resultados.
+- **Escudos reais** de 186 clubes (todos os das Séries A, B e C, os estrangeiros e boa parte dos estaduais);
+  os demais usam um escudo genérico com as cores do clube.
+- **Editor de participantes das Séries A e B** (`#/editar`): troque clubes entre as séries, substitua por
+  qualquer clube brasileiro ou aplique automaticamente o acesso/rebaixamento da sua simulação.
 - Layout responsivo e tema escuro automático.
 
 ## Rodando
@@ -54,6 +58,20 @@ src/
   components/, pages/  interface (React)
   lib/store.ts       persistência e link de compartilhamento
 ```
+
+## Escudos
+
+Os escudos ficam em `public/crests/<id>.webp` (96×96) e a lista dos disponíveis em `src/data/crests.ts`.
+Ambos são gerados por:
+
+```bash
+python3 scripts/fetch_crests.py   # requer git, Pillow e ImageMagick
+```
+
+Fontes: [escudos-futebol-api](https://github.com/washingtonos/escudos-futebol-api) e
+[Brasfoot Next](https://github.com/Brasfoot-Next/database) (CC BY-SA 4.0). Os escudos são marcas registradas
+dos respectivos clubes; para um site público, verifique as condições de uso. Para incluir um clube que falta,
+coloque `public/crests/<id>.webp` e acrescente o id em `src/data/crests.ts` (ou um mapeamento no script).
 
 ## Atualizando os dados
 

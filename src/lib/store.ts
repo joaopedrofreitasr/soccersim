@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { computeCompetition, type CCompetition } from '../engine/compute';
 import type { Rng } from '../engine/random';
 import type { MatchResult, ResultsMap } from '../engine/types';
-import { COMPETITION_BY_ID } from '../data/competitions';
+import { getCompetition } from '../data/competitions';
+import { currentParticipants, PARTICIPANTS_EVENT, type Participants } from '../data/participants';
 import { TEAMS } from '../data/teams';
 
 const KEY = (id: string) => `soccersim:v1:${id}`;
@@ -38,12 +39,45 @@ export function filledCount(compId: string): number {
 export function computeById(compId: string, results: ResultsMap, rng?: Rng): CCompetition {
   const cache = new Map<string, CCompetition>();
   const external = (id: string): CCompetition | undefined => {
-    const def = COMPETITION_BY_ID[id];
+    const def = getCompetition(id);
     if (!def) return undefined;
     if (!cache.has(id)) cache.set(id, computeCompetition(def, loadResults(id), { teams: TEAMS, rng, external }));
     return cache.get(id);
   };
-  return computeCompetition(COMPETITION_BY_ID[compId], results, { teams: TEAMS, rng, external });
+  return computeCompetition(getCompetition(compId)!, results, { teams: TEAMS, rng, external });
+}
+
+/** Participantes atuais das Séries A e B; re-renderiza quando são editados. */
+export function useParticipants(): Participants {
+  const [p, setP] = useState(currentParticipants);
+  useEffect(() => {
+    const on = () => setP(currentParticipants());
+    window.addEventListener(PARTICIPANTS_EVENT, on);
+    window.addEventListener('storage', on);
+    return () => {
+      window.removeEventListener(PARTICIPANTS_EVENT, on);
+      window.removeEventListener('storage', on);
+    };
+  }, []);
+  return p;
+}
+
+/**
+ * Remove placares que deixaram de valer (times trocados) e devolve quantos foram apagados.
+ * Chamar depois de salvar novos participantes.
+ */
+export function pruneStaleResults(compId: string): number {
+  const results = loadResults(compId);
+  const c = computeById(compId, results);
+  const valid = new Set<string>();
+  for (const ph of c.phases) {
+    const matches = ph.kind === 'league' ? ph.matches : ph.rounds.flatMap((r) => r.ties.flatMap((t) => t.matches));
+    for (const m of matches) if (m.result) valid.add(m.id);
+  }
+  const kept = Object.fromEntries(Object.entries(results).filter(([id]) => valid.has(id)));
+  const removed = Object.keys(results).length - Object.keys(kept).length;
+  if (removed) saveResults(compId, kept);
+  return removed;
 }
 
 export function useResults(compId: string) {

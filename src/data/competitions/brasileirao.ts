@@ -21,33 +21,38 @@ export const SERIE_C = [
   'maranhao',
 ];
 
-export const serieA: CompetitionDef = pointsLeague(
-  {
-    id: 'serie-a',
-    name: 'Campeonato Brasileiro Série A',
-    shortName: 'Série A',
-    category: 'nacional',
-    season: 2026,
-    description: '20 clubes em pontos corridos, turno e returno (38 rodadas).',
-  },
-  SERIE_A,
-  2,
-  [Z.libertadores(1, 4), Z.preLib(5, 6), Z.sula(7, 12), Z.rebaixa(17, 20)],
-);
+export const buildSerieA = (ids: string[]): CompetitionDef =>
+  pointsLeague(
+    {
+      id: 'serie-a',
+      name: 'Campeonato Brasileiro Série A',
+      shortName: 'Série A',
+      category: 'nacional',
+      season: 2026,
+      description: '20 clubes em pontos corridos, turno e returno (38 rodadas).',
+    },
+    ids,
+    2,
+    [Z.libertadores(1, 4), Z.preLib(5, 6), Z.sula(7, 12), Z.rebaixa(17, 20)],
+  );
 
-export const serieB: CompetitionDef = pointsLeague(
-  {
-    id: 'serie-b',
-    name: 'Campeonato Brasileiro Série B',
-    shortName: 'Série B',
-    category: 'nacional',
-    season: 2026,
-    description: '20 clubes em pontos corridos, turno e returno. Os 4 primeiros sobem; os 4 últimos caem.',
-  },
-  SERIE_B,
-  2,
-  [Z.acesso(1, 4), Z.rebaixa(17, 20)],
-);
+export const buildSerieB = (ids: string[]): CompetitionDef =>
+  pointsLeague(
+    {
+      id: 'serie-b',
+      name: 'Campeonato Brasileiro Série B',
+      shortName: 'Série B',
+      category: 'nacional',
+      season: 2026,
+      description: '20 clubes em pontos corridos, turno e returno. Os 4 primeiros sobem; os 4 últimos caem.',
+    },
+    ids,
+    2,
+    [Z.acesso(1, 4), Z.rebaixa(17, 20)],
+  );
+
+export const serieA = buildSerieA(SERIE_A);
+export const serieB = buildSerieB(SERIE_B);
 
 const cFirst = leaguePhase('liga', '1ª fase', teams(SERIE_C), 1, [Z.next(1, 8, '2ª fase'), Z.rebaixa(17, 20)]);
 const cSecond = groupPhase(

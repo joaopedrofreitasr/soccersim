@@ -1,5 +1,6 @@
 import { HashRouter, Link, Route, Routes } from 'react-router-dom';
 import { CompetitionPage } from './pages/CompetitionPage';
+import { EditParticipants } from './pages/EditParticipants';
 import { Home } from './pages/Home';
 
 export default function App() {
@@ -15,11 +16,16 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/c/:id" element={<CompetitionPage />} />
+          <Route path="/editar" element={<EditParticipants />} />
         </Routes>
       </main>
       <footer className="footer">
         Simulador não oficial. Participantes, regulamentos e forças dos times são estimativas — os placares ficam salvos
         apenas no seu navegador.
+        <br />
+        Escudos: marcas dos respectivos clubes, obtidos de{' '}
+        <a href="https://github.com/washingtonos/escudos-futebol-api">escudos-futebol-api</a> e{' '}
+        <a href="https://github.com/Brasfoot-Next/database">Brasfoot Next</a> (CC BY-SA 4.0).
       </footer>
     </HashRouter>
   );

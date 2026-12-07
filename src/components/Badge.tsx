@@ -1,9 +1,31 @@
+import { useState } from 'react';
+import { CRESTS } from '../data/crests';
 import { TEAMS } from '../data/teams';
 
-/** Escudo genérico (círculo com as cores e a sigla do clube). */
+const BASE = import.meta.env.BASE_URL;
+
+/** Escudo do clube (imagem quando disponível; senão, círculo com as cores e a sigla). */
 export function Badge({ id, size = 22 }: { id?: string; size?: number }) {
   const t = id ? TEAMS[id] : undefined;
+  const [broken, setBroken] = useState(false);
   if (!t) return <span className="badge badge-empty" style={{ width: size, height: size }} />;
+
+  if (CRESTS.has(t.id) && !broken) {
+    return (
+      <img
+        className="crest"
+        src={`${BASE}crests/${t.id}.webp`}
+        alt=""
+        title={t.name}
+        width={size}
+        height={size}
+        loading="lazy"
+        decoding="async"
+        onError={() => setBroken(true)}
+      />
+    );
+  }
+
   const [c1, c2] = t.colors ?? ['#64748b', '#ffffff'];
   return (
     <span

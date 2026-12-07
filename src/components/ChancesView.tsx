@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { COMPETITION_BY_ID, dependenciesOf } from '../data/competitions';
+import { dependenciesOf, getCompetition } from '../data/competitions';
 import { TEAMS } from '../data/teams';
 import type { CCompetition } from '../engine/compute';
 import { computeCompetition } from '../engine/compute';
@@ -54,7 +54,7 @@ export function ChancesView({ compId, results: allResults }: { compId: string; r
   const [probs, setProbs] = useState<Probabilities | null>(null);
   const [running, setRunning] = useState(false);
   const cancel = useRef(false);
-  const def = COMPETITION_BY_ID[compId];
+  const def = getCompetition(compId)!;
 
   const run = () => {
     cancel.current = false;
@@ -70,8 +70,9 @@ export function ChancesView({ compId, results: allResults }: { compId: string; r
         makeExternal: (rng) => {
           const cache = new Map<string, CCompetition>();
           const ext = (id: string): CCompetition | undefined => {
-            if (!COMPETITION_BY_ID[id]) return undefined;
-            if (!cache.has(id)) cache.set(id, computeCompetition(COMPETITION_BY_ID[id], deps[id] ?? {}, { teams: TEAMS, rng, external: ext }));
+            const d = getCompetition(id);
+            if (!d) return undefined;
+            if (!cache.has(id)) cache.set(id, computeCompetition(d, deps[id] ?? {}, { teams: TEAMS, rng, external: ext }));
             return cache.get(id);
           };
           return ext;
@@ -90,7 +91,7 @@ export function ChancesView({ compId, results: allResults }: { compId: string; r
     return () => {
       cancel.current = true;
     };
-  }, [compId, results]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [def, results]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!probs || probs.runs === 0) return <div className="card muted">Calculando…</div>;
 

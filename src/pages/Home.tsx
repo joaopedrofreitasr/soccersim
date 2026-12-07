@@ -40,7 +40,12 @@ export function Home() {
         if (!items.length) return null;
         return (
           <section key={cat}>
-            <h2>{CATEGORY_LABELS[cat]}</h2>
+            <h2>
+              {CATEGORY_LABELS[cat]}
+              {cat === 'nacional' && (
+                <Link to="/editar" className="edit-link">✏️ Editar participantes das Séries A e B</Link>
+              )}
+            </h2>
             <div className="comp-grid">
               {items.map((c) => (
                 <CompCard key={c.id} c={c} />

@@ -4,15 +4,16 @@ import { Badge } from '../components/Badge';
 import { ChancesView } from '../components/ChancesView';
 import { KnockoutView } from '../components/KnockoutView';
 import { LeagueView } from '../components/LeagueView';
-import { COMPETITION_BY_ID } from '../data/competitions';
+import { getCompetition } from '../data/competitions';
+import { isDefault, isEditable, saveParticipants, validParticipants } from '../data/participants';
 import { TEAMS } from '../data/teams';
 import { createRng } from '../engine/random';
 import type { MatchResult, ResultsMap } from '../engine/types';
-import { computeById, decodeResults, encodeResults, useResults } from '../lib/store';
+import { computeById, decodeResults, encodeResults, useParticipants, useResults } from '../lib/store';
 
 export function CompetitionPage() {
   const { id = '' } = useParams();
-  const def = COMPETITION_BY_ID[id];
+  const def = getCompetition(id);
   if (!def) {
     return (
       <div className="card">
@@ -24,7 +25,8 @@ export function CompetitionPage() {
 }
 
 function Competition({ id }: { id: string }) {
-  const def = COMPETITION_BY_ID[id];
+  const participants = useParticipants();
+  const def = getCompetition(id)!;
   const { results, setResults, setResult } = useResults(id);
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -34,6 +36,13 @@ function Competition({ id }: { id: string }) {
   useEffect(() => {
     const r = params.get('r');
     if (!r) return;
+    // participantes editados das Séries A e B que vieram junto com o link
+    const pa = params.get('pa');
+    const pb = params.get('pb');
+    if (pa && pb) {
+      const p = { 'serie-a': pa.split('.'), 'serie-b': pb.split('.') };
+      if (validParticipants(p)) saveParticipants(p);
+    }
     const decoded = decodeResults(r);
     if (decoded) {
       setResults(() => decoded);
@@ -42,7 +51,8 @@ function Competition({ id }: { id: string }) {
     navigate(`/c/${id}`, { replace: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const comp = useMemo(() => computeById(id, results), [id, results]);
+  // `def` muda quando os participantes são editados
+  const comp = useMemo(() => computeById(id, results), [id, results, def]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // aba inicial: primeira fase ainda não concluída
   const firstOpen = Math.max(0, comp.phases.findIndex((p) => !p.complete));
@@ -87,7 +97,11 @@ function Competition({ id }: { id: string }) {
 
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const share = async () => {
-    const url = `${location.origin}${location.pathname}#/c/${id}?r=${encodeResults(results)}`;
+    const extra =
+      isEditable(id) && !isDefault(participants)
+        ? `&pa=${participants['serie-a'].join('.')}&pb=${participants['serie-b'].join('.')}`
+        : '';
+    const url = `${location.origin}${location.pathname}#/c/${id}?r=${encodeResults(results)}${extra}`;
     try {
       await navigator.clipboard.writeText(url);
       flash('Link copiado! Quem abrir verá os seus placares.');
@@ -112,6 +126,9 @@ function Competition({ id }: { id: string }) {
         </div>
         <div className="toolbar">
           <button className="btn primary" onClick={() => simulate()}>🎲 Simular restante</button>
+          {isEditable(id) && (
+            <Link className="btn" to="/editar">✏️ Editar participantes</Link>
+          )}
           <button className="btn" onClick={clearSimulated} disabled={!hasSim}>Limpar simulados</button>
           <button className={`btn${confirmClear ? ' danger' : ''}`} onClick={clearAll} disabled={!Object.keys(results).length}>
             {confirmClear ? 'Confirmar limpeza?' : 'Limpar tudo'}
