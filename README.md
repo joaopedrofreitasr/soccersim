@@ -27,6 +27,7 @@ acesso e rebaixamento de cada time.
 - Placares salvos no navegador (localStorage) e **link de compartilhamento** com os seus resultados.
 - **Escudos reais** de 197 clubes (todos os das Séries A, B e C, os estrangeiros e boa parte dos estaduais);
   os demais usam um escudo genérico com as cores do clube.
+- **Logos dos campeonatos** na página inicial, no cabeçalho de cada competição e no banner do campeão.
 - **Editor de participantes** (`#/editar/<família>`):
   - Brasileirão: troque clubes entre quaisquer duas das Séries A–D, substitua por qualquer clube brasileiro ou
     aplique automaticamente o acesso/rebaixamento da sua simulação (A ⇄ B e B ⇄ C);
@@ -85,6 +86,22 @@ Fontes: [escudos-futebol-api](https://github.com/washingtonos/escudos-futebol-ap
 [Brasfoot Next](https://github.com/Brasfoot-Next/database) (CC BY-SA 4.0). Os escudos são marcas registradas
 dos respectivos clubes; para um site público, verifique as condições de uso. Para incluir um clube que falta,
 coloque `public/crests/<id>.webp` e acrescente o id em `src/data/crests.ts` (ou um mapeamento no script).
+
+## Logos dos campeonatos
+
+Ficam em `public/logos/<id>.webp` (128×128), com a lista em `src/data/logos.ts`. Para baixá-los de novo:
+
+```bash
+node scripts/fetch_logos.mjs   # requer git e Playwright com Chromium
+```
+
+- Séries A–D, Copa do Brasil, Copa do Nordeste, Libertadores e Sul-Americana: logos oficiais de
+  [football-logos](https://github.com/JoseArroyave/football-logos) (marcas das respectivas entidades).
+- Estaduais: as fontes abertas não têm os logos das federações, então cada estadual usa a bandeira do estado
+  ([icones-bandeiras-br-uf](https://github.com/pierrelapalu/icones-bandeiras-br-uf), CC0).
+- Copa Verde: troféu do [Brasfoot Next](https://github.com/Brasfoot-Next/database) (CC BY-SA 4.0).
+
+Para trocar um logo, substitua o arquivo `public/logos/<id>.webp` (ou ajuste os mapas no script).
 
 ## Atualizando os dados
 

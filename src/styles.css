@@ -131,17 +131,23 @@ h1, h2, h3 { margin: 0; }
   transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
 }
 .comp-card:hover { transform: translateY(-2px); border-color: var(--brand); box-shadow: 0 6px 16px rgb(0 0 0 / 8%); }
-.comp-icon {
+.comp-logo {
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  display: grid;
+  display: inline-grid;
   place-items: center;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 8%);
+  padding: 3px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.comp-logo img { width: 100%; height: 100%; object-fit: contain; }
+.comp-logo-fallback {
   background: color-mix(in srgb, var(--brand) 12%, transparent);
   color: var(--brand-dark);
   font-weight: 800;
-  font-size: 15px;
+  box-shadow: none;
 }
 .comp-text { display: flex; flex-direction: column; min-width: 0; }
 .comp-text small { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -160,6 +166,7 @@ h1, h2, h3 { margin: 0; }
 /* ---------------- Competição ---------------- */
 .comp-header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
 .comp-header h1 { font-size: clamp(22px, 3vw, 30px); margin: 6px 0; }
+.comp-title { display: flex; align-items: center; gap: 12px; }
 .comp-header p { margin: 0; max-width: 720px; line-height: 1.45; font-size: 14px; }
 .season { color: var(--brand); }
 .back { text-decoration: none; color: var(--muted); font-size: 14px; }

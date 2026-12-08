@@ -28,7 +28,11 @@ export default function App() {
         <br />
         Escudos: marcas dos respectivos clubes, obtidos de{' '}
         <a href="https://github.com/washingtonos/escudos-futebol-api">escudos-futebol-api</a> e{' '}
-        <a href="https://github.com/Brasfoot-Next/database">Brasfoot Next</a> (CC BY-SA 4.0).
+        <a href="https://github.com/Brasfoot-Next/database">Brasfoot Next</a> (CC BY-SA 4.0). Logos dos campeonatos:
+        marcas das respectivas entidades, obtidos de{' '}
+        <a href="https://github.com/JoseArroyave/football-logos">football-logos</a>; estaduais representados pela
+        bandeira do estado (<a href="https://github.com/pierrelapalu/icones-bandeiras-br-uf">icones-bandeiras-br-uf</a>, CC0);
+        Copa Verde pelo troféu do Brasfoot Next.
       </footer>
     </HashRouter>
   );

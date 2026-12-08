@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Badge } from '../components/Badge';
 import { ChancesView } from '../components/ChancesView';
+import { CompLogo } from '../components/CompLogo';
 import { KnockoutView } from '../components/KnockoutView';
 import { LeagueView } from '../components/LeagueView';
 import { getCompetition } from '../data/competitions';
@@ -159,8 +160,11 @@ function Competition({ id }: { id: string }) {
       <div className="comp-header">
         <div>
           <Link to="/" className="back">← Campeonatos</Link>
-          <h1>
-            {def.name} <span className="season">{def.season}</span>
+          <h1 className="comp-title">
+            <CompLogo c={def} size={56} />
+            <span>
+              {def.name} <span className="season">{def.season}</span>
+            </span>
           </h1>
           <p className="muted">{def.description}</p>
         </div>
@@ -203,7 +207,7 @@ function Competition({ id }: { id: string }) {
             <small>Campeão {def.shortName} {def.season}</small>
             <strong>{champion.name}</strong>
           </div>
-          <span className="trophy">🏆</span>
+          <span className="trophy"><CompLogo c={def} size={48} /></span>
         </div>
       )}
 

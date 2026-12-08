@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CompLogo } from '../components/CompLogo';
 import { CATEGORY_LABELS, COMPETITIONS } from '../data/competitions';
 import type { Category, CompetitionDef } from '../engine/types';
 import { filledCount } from '../lib/store';
@@ -83,7 +84,7 @@ function CompCard({ c }: { c: CompetitionDef }) {
   const n = filledCount(c.id);
   return (
     <Link to={`/c/${c.id}`} className={`comp-card cat-${c.category}`}>
-      <span className="comp-icon">{c.uf ?? (c.category === 'continental' ? '🌎' : c.category === 'copa' ? '🏆' : c.category === 'regional' ? '🗺️' : '🇧🇷')}</span>
+      <CompLogo c={c} size={44} />
       <span className="comp-text">
         <strong>{c.shortName}</strong>
         <small>{c.uf ? c.name : `${c.name} ${c.season}`}</small>
