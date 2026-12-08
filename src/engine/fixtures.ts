@@ -98,11 +98,22 @@ export function generateLeagueFixtures(def: LeaguePhaseDef): FixtureSlot[] {
   }
 
   const all = def.legs === 2 ? [...firstLeg, ...firstLeg.map((r) => r.map(([h, a]) => [a, h] as typeof h[]))] : firstLeg;
+  const nFirst = firstLeg.length;
+  const order = validRoundOrder(def.roundOrder, nFirst) ? def.roundOrder : undefined;
+  // rodada em que a rodada original `r` é disputada (o returno segue a mesma ordem do turno)
+  const playedAt = (r: number) => (order ? Math.floor(r / nFirst) * nFirst + order[r % nFirst] : r);
   const out: FixtureSlot[] = [];
   all.forEach((round, r) => {
     round.forEach(([h, a], n) => {
-      out.push({ id: `${def.id}-${r + 1}-${n + 1}`, round: r + 1, home: h as [number, number], away: a as [number, number] });
+      out.push({ id: `${def.id}-${r + 1}-${n + 1}`, round: playedAt(r) + 1, home: h as [number, number], away: a as [number, number] });
     });
   });
-  return out;
+  return out.sort((x, y) => x.round - y.round);
+}
+
+/** Uma permutação de 0..n-1. */
+export function validRoundOrder(order: unknown, n: number): order is number[] {
+  if (!Array.isArray(order) || order.length !== n) return false;
+  const seen = new Set(order);
+  return seen.size === n && order.every((x) => Number.isInteger(x) && x >= 0 && x < n);
 }

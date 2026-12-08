@@ -63,9 +63,11 @@ export interface LeaguePhaseDef {
   /** 1 = turno único, 2 = ida e volta. */
   legs: 1 | 2;
   /**
-   * "roundRobin": cada time enfrenta os do próprio grupo.
-   * "crossGroups": cada time enfrenta todos os times dos OUTROS grupos (ex.: Paulistão, Nordestão).
+   * Ordem das rodadas do turno: `roundOrder[r]` é a posição (0-based) em que a rodada original `r` é jogada.
+   * O returno repete a mesma ordem. Os IDs das partidas continuam os da rodada original, então os placares
+   * já digitados valem em qualquer ordem.
    */
+  roundOrder?: number[];
   /**
    * roundRobin: todos contra todos dentro do grupo; crossGroups: cada time enfrenta os dos outros grupos;
    * pots4: grupo único de 16 em 4 potes de 4 (ordem da lista), cada time enfrenta 2 de cada pote (8 rodadas).

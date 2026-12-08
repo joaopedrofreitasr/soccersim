@@ -4,6 +4,7 @@ import { createRng, type Rng } from '../engine/random';
 import type { MatchResult, ResultsMap } from '../engine/types';
 import { dependenciesOf, getCompetition } from '../data/competitions';
 import { GROUPS_EVENT, loadGroups, type GroupOverrides } from '../data/groups';
+import { loadRoundOrders, ROUNDS_EVENT, type RoundOrders } from '../data/rounds';
 import { currentParticipants, PARTICIPANTS_EVENT, type Participants } from '../data/participants';
 import { TEAMS } from '../data/teams';
 
@@ -98,6 +99,9 @@ export function simulateDependencies(compId: string): string[] {
 
 /** Participantes atuais das Séries A–D; re-renderiza quando são editados. */
 export const useParticipants = (): Participants => useStored(currentParticipants, [PARTICIPANTS_EVENT]);
+
+/** Ordem das rodadas sorteada; re-renderiza quando muda. */
+export const useRoundOrders = (): RoundOrders => useStored(loadRoundOrders, [ROUNDS_EVENT]);
 
 /** Grupos editados; re-renderiza quando mudam. */
 export const useGroupOverrides = (): GroupOverrides => useStored(loadGroups, [GROUPS_EVENT]);

@@ -33,6 +33,10 @@ acesso e rebaixamento de cada time.
   - Paulistão, Carioca, Mineiro e Gauchão: troque clubes entre a 1ª e a 2ª divisão do estado (a 2ª não é
     simulada, serve de base para o acesso) ou substitua por outro clube do estado; os rebaixados da sua
     simulação aparecem marcados. O clube que entra herda a vaga, o grupo e o pote de quem saiu.
+- **Sorteio da ordem das rodadas** na Série A: embaralha em que rodada cada confronto acontece (o returno repete
+  a ordem do turno e no máximo 3 jogos seguidos em casa ou fora); os placares já digitados continuam valendo, e a
+  ordem vai junto no link compartilhado. Para liberar em outro campeonato, inclua o ID em
+  `ROUND_SHUFFLE_COMPS` (`src/data/rounds.ts`).
 - **Campeonatos que dependem de outros** (Sul-Americana ← 3ºs da Libertadores): ao simular, o campeonato de
   origem é simulado e salvo junto.
 - **Editor de grupos** (`#/grupos/<id>`) para todo torneio com fase de grupos formada por clubes fixos

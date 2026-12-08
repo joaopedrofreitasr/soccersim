@@ -6,6 +6,7 @@ import { KnockoutView } from '../components/KnockoutView';
 import { LeagueView } from '../components/LeagueView';
 import { getCompetition } from '../data/competitions';
 import { editableGroupPhases, saveGroups, validGroupsFor } from '../data/groups';
+import { ROUND_SHUFFLE_COMPS, saveRoundOrders, shufflablePhases, shuffleRoundOrder } from '../data/rounds';
 import {
   currentParticipants, familyLists, FAMILY_OF, isDefaultFamily, isEditable, mergeParticipants, saveParticipants,
 } from '../data/participants';
@@ -13,7 +14,7 @@ import { TEAMS } from '../data/teams';
 import type { MatchResult } from '../engine/types';
 import {
   computeById, decodeJson, decodeResults, encodeJson, encodeResults, simulateDependencies, simulateOpen, useGroupOverrides,
-  useParticipants, useResults,
+  useParticipants, useResults, useRoundOrders,
 } from '../lib/store';
 
 export function CompetitionPage() {
@@ -32,6 +33,7 @@ export function CompetitionPage() {
 function Competition({ id }: { id: string }) {
   const participants = useParticipants();
   const groupOverrides = useGroupOverrides();
+  const roundOrders = useRoundOrders();
   const def = getCompetition(id)!;
   const { results, setResults, setResult } = useResults(id);
   const [params] = useSearchParams();
@@ -58,6 +60,12 @@ function Competition({ id }: { id: string }) {
           .map((ph) => [ph.id, groups![ph.id] as string[][]]),
       );
       if (Object.keys(valid).length) saveGroups(id, valid);
+    }
+    // ordem das rodadas sorteada (validada ao montar o campeonato)
+    const o = params.get('o');
+    if (o && ROUND_SHUFFLE_COMPS.has(id)) {
+      const orders = decodeJson(o);
+      if (orders && typeof orders === 'object') saveRoundOrders(id, orders as Record<string, number[]>);
     }
     const decoded = decodeResults(r);
     if (decoded) {
@@ -113,6 +121,17 @@ function Competition({ id }: { id: string }) {
     flash('Placares apagados.');
   };
 
+  // sorteio da ordem das rodadas (Série A): o returno repete a ordem do turno
+  const canShuffle = ROUND_SHUFFLE_COMPS.has(id) && shufflablePhases(def).length > 0;
+  const shuffleRounds = () => {
+    saveRoundOrders(id, Object.fromEntries(shufflablePhases(def).map((p) => [p.id, shuffleRoundOrder(p)])));
+    flash('Ordem das rodadas sorteada! O returno segue a mesma ordem do turno e seus placares foram mantidos.');
+  };
+  const resetRounds = () => {
+    saveRoundOrders(id, null);
+    flash('Ordem original das rodadas restaurada.');
+  };
+
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const share = async () => {
     const family = FAMILY_OF[id];
@@ -121,6 +140,7 @@ function Competition({ id }: { id: string }) {
         ? `&p=${encodeJson(familyLists(family, participants))}`
         : '';
     if (groupOverrides[id]) extra += `&g=${encodeJson(groupOverrides[id])}`;
+    if (roundOrders[id]) extra += `&o=${encodeJson(roundOrders[id])}`;
     const url = `${location.origin}${location.pathname}#/c/${id}?r=${encodeResults(results)}${extra}`;
     try {
       await navigator.clipboard.writeText(url);
@@ -151,6 +171,14 @@ function Competition({ id }: { id: string }) {
           )}
           {editableGroupPhases(def).length > 0 && (
             <Link className="btn" to={`/grupos/${id}`}>🗂️ Editar grupos</Link>
+          )}
+          {canShuffle && (
+            <button className="btn" onClick={shuffleRounds} title="Sorteia em que rodada cada confronto acontece; os placares já digitados continuam valendo">
+              🔀 Sortear ordem das rodadas
+            </button>
+          )}
+          {canShuffle && roundOrders[id] && (
+            <button className="btn" onClick={resetRounds}>↩ Ordem original</button>
           )}
           <button className="btn" onClick={clearSimulated} disabled={!hasSim}>Limpar simulados</button>
           <button className={`btn${confirmClear ? ' danger' : ''}`} onClick={clearAll} disabled={!Object.keys(results).length}>

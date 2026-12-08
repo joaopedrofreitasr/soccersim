@@ -5,6 +5,7 @@ import { computeCompetition, type CCompetition } from '../compute';
 import { generateLeagueFixtures, roundRobinPairs } from '../fixtures';
 import { bracket, groupPhase, T, teams } from '../formats';
 import { createRng } from '../random';
+import { applyRoundOrders, longestStreak, shuffleRoundOrder } from '../../data/rounds';
 import type { CompetitionDef, ResultsMap } from '../types';
 
 describe('roundRobinPairs', () => {
@@ -55,6 +56,42 @@ describe('pots4 (Paulistão 2027)', () => {
     }
     for (const n of perPot.values()) expect(n).toBe(2);
     for (let t = 0; t < 16; t++) expect(Math.abs((home.get(t) ?? 0) - 4)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('sorteio da ordem das rodadas (Série A)', () => {
+  const def = COMPETITION_BY_ID['serie-a'];
+  const phase = def.phases[0];
+  if (phase.kind !== 'league') throw new Error('liga esperada');
+  const rng = createRng(42);
+  const order = shuffleRoundOrder(phase, rng);
+  const shuffled = applyRoundOrders(def, { liga: order });
+
+  it('sorteia uma permutação das 19 rodadas e no máximo 3 jogos seguidos em casa ou fora', () => {
+    expect([...order].sort((a, b) => a - b)).toEqual(Array.from({ length: 19 }, (_, i) => i));
+    expect(order).not.toEqual(Array.from({ length: 19 }, (_, i) => i));
+    expect(longestStreak(phase, order)).toBeLessThanOrEqual(3);
+    for (let seed = 1; seed <= 20; seed++) expect(longestStreak(phase, shuffleRoundOrder(phase, createRng(seed)))).toBeLessThanOrEqual(3);
+  });
+
+  it('o returno segue a ordem do turno e os placares digitados continuam valendo', () => {
+    const before = computeCompetition(def, {}, { teams: TEAMS });
+    const m = before.phases[0].kind === 'league' ? before.phases[0].matches[0] : undefined!;
+    const results: ResultsMap = { [m.id]: { h: 2, a: 1, hid: m.homeId!, aid: m.awayId! } };
+    const after = computeCompetition(shuffled, results, { teams: TEAMS });
+    if (after.phases[0].kind !== 'league') throw new Error();
+    const same = after.phases[0].matches.find((x) => x.id === m.id)!;
+    expect(same.result?.h).toBe(2);
+    expect(same.round).toBe(order[0] + 1);
+    // jogo de volta do mesmo confronto: rodada 19 + mesma posição
+    const back = after.phases[0].matches.find((x) => x.homeId === m.awayId && x.awayId === m.homeId)!;
+    expect(back.round).toBe(19 + order[0] + 1);
+    // cada rodada continua com 10 jogos
+    for (let r = 1; r <= 38; r++) expect(after.phases[0].matches.filter((x) => x.round === r)).toHaveLength(10);
+  });
+
+  it('ordem inválida é ignorada', () => {
+    expect(applyRoundOrders(def, { liga: [0, 0, 1] })).toBe(def);
   });
 });
 

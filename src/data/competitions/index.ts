@@ -2,6 +2,7 @@ import type { Category, CompetitionDef } from '../../engine/types';
 import { buildSerieA, buildSerieB, buildSerieC, buildSerieD, serieA, serieB, serieC, serieD } from './brasileirao';
 import { currentParticipants, isEditable } from '../participants';
 import { applyGroups, loadGroups } from '../groups';
+import { applyRoundOrders, loadRoundOrders } from '../rounds';
 import { copaDoBrasil, copaNordeste, copaVerde } from './copas';
 import { libertadores, sulamericana } from './conmebol';
 import { buildCarioca, buildGaucho, buildMineiro, buildPaulista, ESTADUAIS } from './estaduais';
@@ -36,12 +37,13 @@ export function getCompetition(id: string): CompetitionDef | undefined {
   if (!COMPETITION_BY_ID[id]) return undefined;
   const ids = isEditable(id) && BUILDERS[id] ? currentParticipants()[id] : null;
   const groups = loadGroups()[id];
-  if (!ids && !groups) return COMPETITION_BY_ID[id];
-  const key = `${id}:${ids?.join() ?? ''}:${groups ? JSON.stringify(groups) : ''}`;
+  const rounds = loadRoundOrders()[id];
+  if (!ids && !groups && !rounds) return COMPETITION_BY_ID[id];
+  const key = `${id}:${ids?.join() ?? ''}:${groups ? JSON.stringify(groups) : ''}:${rounds ? JSON.stringify(rounds) : ''}`;
   let def = editedCache.get(key);
   if (!def) {
     const base = ids ? BUILDERS[id](ids) : COMPETITION_BY_ID[id];
-    def = applyGroups(base, groups);
+    def = applyRoundOrders(applyGroups(base, groups), rounds);
     if (editedCache.size > 50) editedCache.clear();
     editedCache.set(key, def);
   }
